@@ -1,0 +1,19 @@
+# Finales de línea LF en el repositorio, pase lo que pase en el ordenador de
+# cada uno. Sin esto, un commit desde Windows cambia ficheros enteros y los
+# cambios de verdad se pierden entre miles de líneas movidas.
+* text=auto eol=lf
+
+# Binarios: que git no los toque.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.webp binary
+*.gif  binary
+*.ico  binary
+*.woff  binary
+*.woff2 binary
+*.zip  binary
+
+# Los .bat y .cmd son de Windows y necesitan CRLF para funcionar.
+*.bat text eol=crlf
+*.cmd text eol=crlf

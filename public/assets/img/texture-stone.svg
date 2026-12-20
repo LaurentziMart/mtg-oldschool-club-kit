@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sg" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0%" stop-color="#191920"/>
+      <stop offset="55%" stop-color="#121319"/>
+      <stop offset="100%" stop-color="#0b0c10"/>
+    </linearGradient>
+    <filter id="rock" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.018 0.028" numOctaves="5" seed="3" stitchTiles="stitch"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.11  0 0 0 0 0.12 0 0 0 0 0.15  0 0 0 0.5 0"/>
+    </filter>
+    <filter id="cracks">
+      <feTurbulence type="turbulence" baseFrequency="0.006 0.05" numOctaves="2" seed="9"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.4 -0.15"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="1200" fill="url(#sg)"/>
+  <rect width="1200" height="1200" filter="url(#rock)" opacity="0.55"/>
+  <!-- vetas / grietas sutiles -->
+  <rect width="1200" height="1200" filter="url(#cracks)" opacity="0.25"/>
+  <radialGradient id="sv" cx="50%" cy="45%" r="80%">
+    <stop offset="60%" stop-color="#000" stop-opacity="0"/>
+    <stop offset="100%" stop-color="#000" stop-opacity="0.55"/>
+  </radialGradient>
+  <rect width="1200" height="1200" fill="url(#sv)"/>
+</svg>

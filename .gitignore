@@ -1,0 +1,24 @@
+# Dependencias
+node_modules/
+
+# Estado local de Wrangler / D1 / R2 (base de datos local, caché)
+.wrangler/
+
+# Secretos — NUNCA subir. «.env» lo rellenas tú (npm run bootstrap) y
+# «.dev.vars» es la copia que lee Cloudflare al probar en tu ordenador.
+.env
+.dev.vars
+
+# Copias de seguridad de la base de datos y de las claves VAPID
+copias-seguridad/
+
+# Logs
+*.log
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Exportación legacy de Stitch (no forma parte de la web activa)
+_legacy_stitch_export/
+.claude/worktrees/

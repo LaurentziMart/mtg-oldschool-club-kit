@@ -1,0 +1,6 @@
+# Configuracion de este equipo: contiene el codigo del generador.
+# Nunca debe subirse al repositorio.
+config.local.json
+# Ilustraciones de cartas descargadas de Scryfall y restos de pruebas.
+cache/
+__pycache__/

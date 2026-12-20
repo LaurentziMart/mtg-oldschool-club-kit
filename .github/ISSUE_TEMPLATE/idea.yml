@@ -1,0 +1,25 @@
+name: Una idea
+description: Algo que le falta al kit.
+labels: ["idea"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Antes de escribir, mira «Lo que este proyecto no va a hacer» en
+        [CONTRIBUTING.md](../blob/main/CONTRIBUTING.md), por si tu idea ya
+        está descartada.
+
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qué problema resolvería
+      description: >
+        Cuenta el problema antes que la solución. A veces el problema tiene
+        otra salida más sencilla.
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: Cómo lo harías

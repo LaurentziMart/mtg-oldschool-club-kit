@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Panel · Oráculo del Norte</title>
+  <style>
+    :root {
+      --gold: #d9b66f; --gold-bright: #f0d38c; --parchment: #e8dcc4;
+      --ink: #2a1b0b; --wine: #692021; --wine-bright: #9b3532;
+      --coal: #131313; --leather-dark: #1b100d; --line: rgba(217, 182, 111, 0.42);
+      --ok: #2f6b3f; --danger: #7a2320;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: #eee5d3;
+      background: linear-gradient(rgba(8,8,8,0.94), rgba(8,8,8,0.94)), var(--coal);
+      font-family: Georgia, "Times New Roman", serif; font-size: 16px; line-height: 1.55;
+    }
+    a { color: var(--gold-bright); }
+    h1, h2, h3 { color: var(--gold-bright); font-weight: 600; margin: 0 0 0.6rem; }
+    button {
+      font: inherit; cursor: pointer; border: 1px solid var(--line);
+      background: linear-gradient(#3a2415, #241209); color: var(--parchment);
+      padding: 0.5rem 1rem; border-radius: 5px; transition: filter 150ms;
+    }
+    button:hover { filter: brightness(1.18); }
+    button.primary { background: linear-gradient(var(--wine-bright), var(--wine)); border-color: var(--wine-bright); }
+    button.danger { background: linear-gradient(#a13330, var(--danger)); border-color: #a13330; }
+    button.ghost { background: transparent; }
+    input, textarea, select {
+      font: inherit; width: 100%; padding: 0.55rem 0.7rem; color: var(--ink);
+      background: var(--parchment); border: 1px solid var(--line); border-radius: 5px;
+    }
+    label { display: block; margin: 0.7rem 0 0.25rem; font-size: 0.9rem; color: var(--gold); }
+    textarea { min-height: 8rem; resize: vertical; }
+    .wrap { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1.2rem 4rem; }
+    .card {
+      border: 1px solid var(--line); border-radius: 8px; padding: 1.3rem 1.4rem;
+      background: rgba(27, 16, 13, 0.72); margin-bottom: 1.2rem;
+    }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.4rem; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 0.6rem; }
+    .brand .sigil {
+      display: inline-flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem;
+      border: 2px solid var(--line); border-radius: 50%; color: var(--gold-bright); font-weight: 700; letter-spacing: 0.05em;
+    }
+    .tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+    .tabs button.active { background: linear-gradient(var(--gold), #b8934e); color: var(--ink); border-color: var(--gold-bright); }
+    .row { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
+    .grow { flex: 1 1 auto; }
+    .muted { color: #b8a179; font-size: 0.88rem; }
+    .list-item {
+      display: flex; gap: 0.8rem; align-items: flex-start; justify-content: space-between;
+      border: 1px solid rgba(217,182,111,0.22); border-radius: 6px; padding: 0.8rem 1rem; margin-bottom: 0.7rem;
+      background: rgba(0,0,0,0.25);
+    }
+    .list-item h3 { margin: 0 0 0.2rem; font-size: 1.15rem; }
+    .badge { font-size: 0.72rem; padding: 0.1rem 0.45rem; border-radius: 4px; border: 1px solid var(--line); color: var(--gold); }
+    .badge.draft { color: #d8a; border-color: #a56; }
+    .status { padding: 0.6rem 0.9rem; border-radius: 6px; margin: 0.8rem 0; display: none; }
+    .status.show { display: block; }
+    .status.ok { background: rgba(47,107,63,0.35); border: 1px solid var(--ok); }
+    .status.err { background: rgba(122,35,32,0.4); border: 1px solid var(--danger); }
+    .hidden { display: none !important; }
+    .thumbs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.6rem; }
+    .thumb { position: relative; width: 5.5rem; height: 5.5rem; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .thumb button {
+      position: absolute; top: 2px; right: 2px; padding: 0.1rem 0.35rem; font-size: 0.75rem;
+      background: rgba(122,35,32,0.9); border-color: #a13330;
+    }
+    .dropzone {
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      min-height: 5.5rem; padding: 1rem; margin: 0.35rem 0; cursor: pointer;
+      border: 2px dashed var(--line); border-radius: 8px; background: rgba(0,0,0,0.22);
+      color: #c9b489; transition: border-color 150ms, background 150ms, color 150ms;
+    }
+    .dropzone:hover { border-color: var(--gold); }
+    .dropzone--over { border-color: var(--gold-bright); background: rgba(217,182,111,0.14); color: var(--gold-bright); }
+    .dropzone--busy { opacity: 0.65; pointer-events: none; }
+    .dropzone__text { pointer-events: none; }
+    .cover-preview { display: block; max-height: 9rem; margin: 0.3rem 0 0.2rem; border: 1px solid var(--line); border-radius: 6px; }
+    .signups-panel { width: 100%; margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px solid rgba(217,182,111,0.2); }
+    .signup-row { display: flex; gap: 0.6rem; align-items: flex-start; justify-content: space-between; padding: 0.55rem 0.7rem; margin-bottom: 0.45rem; border: 1px solid rgba(217,182,111,0.18); border-radius: 5px; background: rgba(0,0,0,0.22); }
+    .btn-link { display: inline-flex; align-items: center; justify-content: center; width: 2.4rem; border: 1px solid var(--line); border-radius: 5px; color: var(--parchment); text-decoration: none; }
+    a.boton-enlace { display: inline-block; padding: 0.5rem 1rem; border-radius: 5px; border: 1px solid var(--wine-bright);
+      background: linear-gradient(var(--wine-bright), var(--wine)); color: var(--parchment); text-decoration: none; }
+    a.boton-enlace:hover { filter: brightness(1.18); }
+    .login { max-width: 24rem; margin: 12vh auto 0; }
+    .field-hint { font-size: 0.8rem; color: #a58f68; margin-top: 0.2rem; }
+    .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.9rem; }
+    @media (max-width: 560px) { .two-col { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <!-- LOGIN -->
+  <section id="login-view" class="wrap hidden">
+    <div class="card login">
+      <div class="brand" style="margin-bottom:1rem">
+        <span class="sigil">ON</span>
+        <div><h1 style="margin:0">Oráculo del Norte</h1><span class="muted">Panel de administración</span></div>
+      </div>
+      <form id="login-form">
+        <label for="login-user">Usuario</label>
+        <input id="login-user" name="user" autocomplete="username" required>
+        <label for="login-pass">Contraseña</label>
+        <input id="login-pass" name="password" type="password" autocomplete="current-password" required>
+        <div id="login-status" class="status err"></div>
+        <div class="actions"><button class="primary" type="submit">Entrar</button></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ADMIN -->
+  <section id="admin-view" class="wrap hidden">
+    <div class="topbar">
+      <div class="brand"><span class="sigil">ON</span><div><strong>Oráculo del Norte</strong><br><span class="muted">Administración</span></div></div>
+      <div class="row">
+        <a href="/admin/evento/" class="primary boton-enlace">Mesa de control (torneos) →</a>
+        <a href="/" target="_blank" class="muted">Ver web ↗</a>
+        <button id="logout-btn" class="ghost">Salir</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button data-tab="blog" class="active">Blog</button>
+      <button data-tab="events">Eventos</button>
+      <button data-tab="galleries">Galerías</button>
+    </div>
+
+    <div id="global-status" class="status"></div>
+
+    <!-- BLOG TAB -->
+    <div id="tab-blog" class="tab-panel">
+      <div class="card">
+        <h2 id="post-form-title">Nueva entrada</h2>
+        <form id="post-form">
+          <input type="hidden" name="id">
+          <label for="post-title">Título</label>
+          <input id="post-title" name="title" required>
+          <label for="post-excerpt">Extracto (resumen corto)</label>
+          <input id="post-excerpt" name="excerpt">
+          <label for="post-body">Contenido</label>
+          <textarea id="post-body" name="body" required placeholder="Separa párrafos con una línea en blanco."></textarea>
+          <label>Imagen de portada</label>
+          <div class="dropzone" id="post-cover-drop">
+            <span class="dropzone__text">Arrastra una imagen aquí o haz clic para elegir</span>
+            <input type="file" id="post-cover-file" accept="image/*" hidden>
+          </div>
+          <img id="post-cover-preview" class="cover-preview hidden" alt="">
+          <input id="post-cover" name="cover_image" placeholder="…o pega la URL de una imagen">
+          <div class="field-hint">Se comprime automáticamente en tu navegador antes de subirla.</div>
+          <div class="two-col">
+            <div>
+              <label for="post-lang">Idioma</label>
+              <select id="post-lang" name="lang">
+                <option value="es">Español</option><option value="en">English</option>
+                <option value="eu">Euskera</option><option value="ca">Català</option>
+              </select>
+            </div>
+            <div>
+              <label for="post-published">Estado</label>
+              <select id="post-published" name="published">
+                <option value="1">Publicada</option><option value="0">Borrador</option>
+              </select>
+            </div>
+          </div>
+          <label for="post-gallery">Galería enlazada (opcional)</label>
+          <select id="post-gallery" name="gallery_id"><option value="">— ninguna —</option></select>
+          <div class="field-hint">Aparecerá un botón "Ver galería" en la entrada del blog.</div>
+          <div class="actions">
+            <button class="primary" type="submit">Guardar</button>
+            <button type="button" class="ghost" id="post-reset">Cancelar edición</button>
+          </div>
+        </form>
+      </div>
+      <div class="card"><h2>Entradas</h2><div id="post-list"></div></div>
+    </div>
+
+    <!-- EVENTS TAB -->
+    <div id="tab-events" class="tab-panel hidden">
+      <div class="card">
+        <h2 id="event-form-title">Nuevo evento</h2>
+        <form id="event-form">
+          <input type="hidden" name="id">
+          <label for="event-title">Título</label>
+          <input id="event-title" name="title" required>
+          <div class="two-col">
+            <div><label for="event-date">Fecha</label><input id="event-date" name="event_date" placeholder="14 de junio de 2026"></div>
+            <div><label for="event-format">Formato</label><input id="event-format" name="format" placeholder="Old School 93/94"></div>
+          </div>
+          <label for="event-place">Lugar</label>
+          <input id="event-place" name="place">
+          <label for="event-desc">Descripción</label>
+          <textarea id="event-desc" name="description"></textarea>
+          <div class="two-col">
+            <div><label for="event-order">Orden</label><input id="event-order" name="sort_order" type="number" value="0"></div>
+            <div><label for="event-published">Visibilidad</label>
+              <select id="event-published" name="published"><option value="1">Publicado</option><option value="0">Oculto</option></select>
+            </div>
+          </div>
+          <label for="event-closed">Inscripciones</label>
+          <select id="event-closed" name="closed">
+            <option value="0">Abiertas — se muestra el botón «Solicitar invitación»</option>
+            <option value="1">Cerradas — sin botón</option>
+          </select>
+          <div class="actions">
+            <button class="primary" type="submit">Guardar</button>
+            <button type="button" class="ghost" id="event-reset">Cancelar edición</button>
+          </div>
+        </form>
+      </div>
+      <div class="card"><h2>Eventos</h2><div id="event-list"></div></div>
+    </div>
+
+    <!-- GALLERIES TAB -->
+    <div id="tab-galleries" class="tab-panel hidden">
+      <div class="card">
+        <h2 id="gallery-form-title">Nueva galería</h2>
+        <p class="muted" style="margin-top:-0.4rem">Cada galería es una <strong>categoría</strong>. Crea una por evento o tema (p. ej. «Torneo del Loto») y luego arrastra sus fotos. En la web se verá una portada por categoría.</p>
+        <form id="gallery-form">
+          <input type="hidden" name="id">
+          <label for="gallery-title">Título</label>
+          <input id="gallery-title" name="title" required>
+          <label for="gallery-desc">Descripción</label>
+          <input id="gallery-desc" name="description">
+          <div class="actions">
+            <button class="primary" type="submit">Guardar</button>
+            <button type="button" class="ghost" id="gallery-reset">Cancelar edición</button>
+          </div>
+        </form>
+      </div>
+      <div class="card"><h2>Galerías</h2><div id="gallery-list"></div></div>
+    </div>
+  </section>
+
+  <script>
+  (function () {
+    "use strict";
+    var $ = function (id) { return document.getElementById(id); };
+    var api = function (path, opts) {
+      opts = opts || {};
+      opts.credentials = "same-origin";
+      return fetch("/api/" + path, opts).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (data) {
+          return { ok: r.ok, status: r.status, data: data };
+        });
+      });
+    };
+    var esc = function (s) { var d = document.createElement("div"); d.textContent = s == null ? "" : s; return d.innerHTML; };
+    var hasR2 = false; // se actualiza al comprobar la sesión
+
+    function flash(msg, isErr) {
+      var s = $("global-status");
+      s.textContent = msg;
+      s.className = "status show " + (isErr ? "err" : "ok");
+      setTimeout(function () { s.className = "status"; }, 3500);
+    }
+
+    // ---------- AUTH ----------
+    function showLogin() { $("login-view").classList.remove("hidden"); $("admin-view").classList.add("hidden"); }
+    function showAdmin() { $("login-view").classList.add("hidden"); $("admin-view").classList.remove("hidden"); loadAll(); }
+
+    api("session").then(function (res) {
+      hasR2 = !!(res.data && res.data.r2); // informativo; la subida funciona con o sin R2 (D1)
+      if (res.ok && res.data.authenticated) showAdmin(); else showLogin();
+    });
+
+    $("login-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var st = $("login-status");
+      st.classList.remove("show");
+      api("login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user: $("login-user").value, password: $("login-pass").value })
+      }).then(function (res) {
+        if (res.ok) { showAdmin(); }
+        else { st.textContent = (res.data && res.data.error) || "Error de acceso"; st.classList.add("show"); }
+      });
+    });
+
+    $("logout-btn").addEventListener("click", function () {
+      api("logout", { method: "POST" }).then(showLogin);
+    });
+
+    // ---------- TABS ----------
+    document.querySelectorAll(".tabs button").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        document.querySelectorAll(".tabs button").forEach(function (b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        document.querySelectorAll(".tab-panel").forEach(function (p) { p.classList.add("hidden"); });
+        $("tab-" + btn.dataset.tab).classList.remove("hidden");
+      });
+    });
+
+    function loadAll() { loadPosts(); loadEvents(); loadGalleries(); }
+
+    // ---------- SUBIDA DE IMÁGENES ----------
+    // Comprime en el navegador (redimensiona a máx 1600px y recodifica a JPEG)
+    // para que quepa holgadamente bajo el límite de 2 MB de D1.
+    function compressImage(file) {
+      return new Promise(function (resolve, reject) {
+        if (!/^image\//.test(file.type)) return reject(new Error("No es una imagen"));
+        var url = URL.createObjectURL(file);
+        var img = new Image();
+        img.onload = function () {
+          var maxDim = 1920;
+          var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          var cw = Math.max(1, Math.round(img.width * scale));
+          var ch = Math.max(1, Math.round(img.height * scale));
+          var canvas = document.createElement("canvas");
+          canvas.width = cw; canvas.height = ch;
+          var ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, cw, ch); // fondo para PNG transparentes
+          ctx.drawImage(img, 0, 0, cw, ch);
+          URL.revokeObjectURL(url);
+          // Calidad alta (0.92) y solo se baja si hiciera falta para caber bajo 2 MB (límite de fila D1).
+          var LIMIT = 1.85 * 1024 * 1024;
+          var qs = [0.92, 0.86, 0.78, 0.68, 0.58];
+          var i = 0;
+          (function tryQ() {
+            canvas.toBlob(function (blob) {
+              if (!blob) return reject(new Error("No se pudo procesar la imagen"));
+              if (blob.size <= LIMIT || i >= qs.length - 1) return resolve(blob);
+              i++; tryQ();
+            }, "image/jpeg", qs[i]);
+          })();
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("Imagen inválida")); };
+        img.src = url;
+      });
+    }
+
+    // Comprime y sube una imagen; devuelve la promesa de api("upload").
+    function uploadImage(file) {
+      return compressImage(file).then(function (blob) {
+        var fd = new FormData();
+        fd.append("file", blob, "img.jpg");
+        return api("upload", { method: "POST", body: fd });
+      });
+    }
+
+    // Conecta una zona de arrastrar-soltar. onFiles recibe una FileList.
+    function makeDropzone(zone, onFiles) {
+      zone.addEventListener("dragover", function (e) { e.preventDefault(); zone.classList.add("dropzone--over"); });
+      zone.addEventListener("dragleave", function () { zone.classList.remove("dropzone--over"); });
+      zone.addEventListener("drop", function (e) {
+        e.preventDefault(); zone.classList.remove("dropzone--over");
+        if (e.dataTransfer && e.dataTransfer.files) onFiles(e.dataTransfer.files);
+      });
+    }
+
+    // Portada del blog
+    (function initCoverDrop() {
+      var drop = $("post-cover-drop"), fileInput = $("post-cover-file"), prev = $("post-cover-preview");
+      var setText = function (t) { drop.querySelector(".dropzone__text").textContent = t; };
+      var handle = function (file) {
+        if (!file) return;
+        setText("Subiendo…"); drop.classList.add("dropzone--busy");
+        uploadImage(file).then(function (res) {
+          drop.classList.remove("dropzone--busy");
+          if (res.ok) {
+            $("post-cover").value = res.data.url;
+            prev.src = res.data.url; prev.classList.remove("hidden");
+            setText("Imagen lista ✓ — clic para cambiar");
+          } else { flash((res.data && res.data.error) || "Error subiendo", true); setText("Arrastra una imagen aquí o haz clic"); }
+        }).catch(function (err) { drop.classList.remove("dropzone--busy"); flash(err.message || "Error", true); setText("Arrastra una imagen aquí o haz clic"); });
+      };
+      drop.addEventListener("click", function () { fileInput.click(); });
+      fileInput.addEventListener("change", function () { handle(fileInput.files[0]); });
+      makeDropzone(drop, function (files) { handle(files[0]); });
+    })();
+
+    // ---------- BLOG ----------
+    function loadPosts() {
+      api("posts?all=1").then(function (res) {
+        var list = $("post-list");
+        var posts = (res.data && res.data.posts) || [];
+        if (!posts.length) { list.innerHTML = '<p class="muted">Sin entradas todavía.</p>'; return; }
+        list.innerHTML = posts.map(function (p) {
+          return '<div class="list-item"><div class="grow"><h3>' + esc(p.title) +
+            ' <span class="badge' + (p.published ? '' : ' draft') + '">' + (p.published ? p.lang : 'borrador') + '</span></h3>' +
+            '<span class="muted">' + esc((p.created_at || "").slice(0, 10)) + ' · ' + esc(p.excerpt || "") + '</span></div>' +
+            '<div class="row"><button data-edit="' + p.id + '">Editar</button>' +
+            '<button class="danger" data-del="' + p.id + '">Borrar</button></div></div>';
+        }).join("");
+        list.querySelectorAll("[data-edit]").forEach(function (b) {
+          b.onclick = function () { editPost(posts.find(function (x) { return x.id == b.dataset.edit; })); };
+        });
+        list.querySelectorAll("[data-del]").forEach(function (b) {
+          b.onclick = function () { if (confirm("¿Borrar esta entrada?")) delPost(b.dataset.del); };
+        });
+      });
+    }
+    function editPost(p) {
+      if (!p) return;
+      var f = $("post-form");
+      f.id.value = p.id; f.title.value = p.title; f.excerpt.value = p.excerpt || "";
+      f.body.value = p.body || ""; f.cover_image.value = p.cover_image || "";
+      f.lang.value = p.lang || "es"; f.published.value = String(p.published);
+      f.gallery_id.value = p.gallery_id ? String(p.gallery_id) : "";
+      var prev = $("post-cover-preview");
+      if (p.cover_image) { prev.src = p.cover_image; prev.classList.remove("hidden"); }
+      else { prev.classList.add("hidden"); prev.removeAttribute("src"); }
+      $("post-cover-drop").querySelector(".dropzone__text").textContent = "Arrastra una imagen aquí o haz clic para elegir";
+      $("post-form-title").textContent = "Editar entrada";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function resetPost() {
+      $("post-form").reset(); $("post-form").id.value = "";
+      var prev = $("post-cover-preview"); prev.classList.add("hidden"); prev.removeAttribute("src");
+      $("post-cover-drop").querySelector(".dropzone__text").textContent = "Arrastra una imagen aquí o haz clic para elegir";
+      $("post-form-title").textContent = "Nueva entrada";
+    }
+    $("post-reset").onclick = resetPost;
+    function delPost(id) { api("posts/" + id, { method: "DELETE" }).then(function () { flash("Entrada borrada"); loadPosts(); }); }
+
+    $("post-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var f = e.target;
+      var payload = {
+        title: f.title.value, excerpt: f.excerpt.value, body: f.body.value,
+        cover_image: f.cover_image.value,
+        gallery_id: f.gallery_id.value ? Number(f.gallery_id.value) : null,
+        lang: f.lang.value, published: Number(f.published.value)
+      };
+      var id = f.id.value;
+      var req = id
+        ? api("posts/" + id, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
+        : api("posts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      req.then(function (res) {
+        if (res.ok) { flash("Entrada guardada"); resetPost(); loadPosts(); }
+        else flash((res.data && res.data.error) || "Error", true);
+      });
+    });
+
+    // ---------- EVENTS ----------
+    function loadEvents() {
+      api("events?all=1").then(function (res) {
+        var list = $("event-list");
+        var events = (res.data && res.data.events) || [];
+        if (!events.length) { list.innerHTML = '<p class="muted">Sin eventos.</p>'; return; }
+        list.innerHTML = events.map(function (ev) {
+          var pend = ev.pending_count ? ' <span class="badge draft">' + ev.pending_count + ' nuevas</span>' : '';
+          return '<div class="list-item" style="flex-direction:column;align-items:stretch">' +
+            '<div class="row" style="width:100%;justify-content:space-between">' +
+              '<div class="grow"><h3>' + esc(ev.title) +
+                (ev.published ? "" : ' <span class="badge draft">oculto</span>') +
+                (ev.closed ? ' <span class="badge draft">cerrado</span>' : "") + '</h3>' +
+                '<span class="muted">' + esc(ev.event_date || "") + ' · ' + esc(ev.place || "") + '</span></div>' +
+              '<div class="row">' +
+                '<a class="primary boton-enlace" href="/admin/evento/?web=' + encodeURIComponent(ev.id) + '">Torneo →</a>' +
+                '<button data-signups="' + ev.id + '">Solicitudes (' + (ev.signup_count || 0) + ')' + pend + '</button>' +
+                '<button data-edit="' + ev.id + '">Editar</button>' +
+                '<button class="danger" data-del="' + ev.id + '">Borrar</button></div>' +
+            '</div>' +
+            '<div class="signups-panel hidden" data-panel="' + ev.id + '"></div>' +
+          '</div>';
+        }).join("");
+        list.querySelectorAll("[data-edit]").forEach(function (b) {
+          b.onclick = function () { editEvent(events.find(function (x) { return x.id == b.dataset.edit; })); };
+        });
+        list.querySelectorAll("[data-del]").forEach(function (b) {
+          b.onclick = function () { if (confirm("¿Borrar este evento?")) api("events/" + b.dataset.del, { method: "DELETE" }).then(function () { flash("Evento borrado"); loadEvents(); }); };
+        });
+        list.querySelectorAll("[data-signups]").forEach(function (b) {
+          b.onclick = function () {
+            var panel = list.querySelector('[data-panel="' + b.dataset.signups + '"]');
+            if (!panel.classList.contains("hidden")) { panel.classList.add("hidden"); return; }
+            panel.classList.remove("hidden");
+            var ev = events.find(function (x) { return x.id == b.dataset.signups; });
+            loadSignups(b.dataset.signups, panel, ev ? ev.title : "");
+          };
+        });
+      });
+    }
+    function signupBadge(s) {
+      if (s === "confirmed") return '<span class="badge" style="color:#8fd19e;border-color:#3f7a4f">confirmada</span>';
+      if (s === "rejected") return '<span class="badge" style="color:#e79">rechazada</span>';
+      return '<span class="badge draft">pendiente</span>';
+    }
+    function loadSignups(eventId, panel, eventTitle) {
+      panel.innerHTML = '<p class="muted">Cargando…</p>';
+      api("events/" + eventId + "/signups").then(function (res) {
+        var s = (res.data && res.data.signups) || [];
+        if (!s.length) { panel.innerHTML = '<p class="muted">Sin solicitudes todavía.</p>'; return; }
+        panel.innerHTML = s.map(function (su) {
+          return '<div class="signup-row">' +
+            '<div class="grow"><strong>' + esc(su.name) + '</strong> ' + signupBadge(su.status) + '<br>' +
+            '<span class="muted">' + esc(su.email) + (su.phone ? ' · +' + esc(su.phone) : '') + (su.message ? ' · ' + esc(su.message) : '') + '</span></div>' +
+            '<div class="row">' +
+              '<button data-confirm="' + su.id + '">Confirmar</button>' +
+              '<button data-reject="' + su.id + '">Rechazar</button>' +
+              '<a class="btn-link" href="mailto:' + esc(su.email) + '" title="Escribir email en blanco">✉</a>' +
+              (su.phone ? '<a class="btn-link" href="https://wa.me/' + esc(su.phone) + '" target="_blank" rel="noopener" title="Abrir WhatsApp">💬</a>' : '') +
+              '<button class="danger" data-delsu="' + su.id + '" title="Borrar solicitud">✕</button>' +
+            '</div></div>';
+        }).join("");
+        var find = function (id) { return s.find(function (x) { return x.id == id; }); };
+        panel.querySelectorAll("[data-confirm]").forEach(function (b) { b.onclick = function () { decideSignup(find(b.dataset.confirm), "confirmed", eventId, panel, eventTitle); }; });
+        panel.querySelectorAll("[data-reject]").forEach(function (b) { b.onclick = function () { decideSignup(find(b.dataset.reject), "rejected", eventId, panel, eventTitle); }; });
+        panel.querySelectorAll("[data-delsu]").forEach(function (b) { b.onclick = function () { if (confirm("¿Borrar esta solicitud?")) api("signups/" + b.dataset.delsu, { method: "DELETE" }).then(function () { loadSignups(eventId, panel, eventTitle); }); }; });
+      });
+    }
+    // Genera el enlace mailto con el mensaje de confirmación o rechazo ya redactado.
+    function mailtoFor(status, su, eventTitle) {
+      var subject, body;
+      if (status === "confirmed") {
+        subject = "Asistencia confirmada · " + eventTitle;
+        body = "Hola " + su.name + ",\n\nTu asistencia a \"" + eventTitle + "\" ha sido confirmada. Te esperamos entre la niebla.\n\nOráculo del Norte Clandestina";
+      } else {
+        subject = "Sobre tu solicitud · " + eventTitle;
+        body = "Hola " + su.name + ",\n\nLamentamos informarte de que tu solicitud para \"" + eventTitle + "\" no ha podido ser aceptada en esta ocasión. Gracias por tu interés; habrá más encuentros.\n\nOráculo del Norte Clandestina";
+      }
+      return "mailto:" + encodeURIComponent(su.email) + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+    }
+    function decideSignup(su, status, eventId, panel, eventTitle) {
+      if (!su) return;
+      api("signups/" + su.id, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: status }) })
+        .then(function (res) {
+          if (!res.ok) { flash((res.data && res.data.error) || "Error", true); return; }
+          flash(status === "confirmed" ? "Confirmada — abriendo tu correo para avisar…" : "Rechazada — abriendo tu correo para avisar…");
+          window.location.href = mailtoFor(status, su, eventTitle);
+          loadSignups(eventId, panel, eventTitle);
+        });
+    }
+    function editEvent(ev) {
+      if (!ev) return;
+      var f = $("event-form");
+      f.id.value = ev.id; f.title.value = ev.title; f.event_date.value = ev.event_date || "";
+      f.format.value = ev.format || ""; f.place.value = ev.place || ""; f.description.value = ev.description || "";
+      f.sort_order.value = ev.sort_order || 0; f.published.value = String(ev.published);
+      f.closed.value = String(ev.closed ? 1 : 0);
+      $("event-form-title").textContent = "Editar evento";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function resetEvent() { $("event-form").reset(); $("event-form").id.value = ""; $("event-form-title").textContent = "Nuevo evento"; }
+    $("event-reset").onclick = resetEvent;
+    $("event-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var f = e.target;
+      var payload = {
+        title: f.title.value, event_date: f.event_date.value, place: f.place.value,
+        format: f.format.value, description: f.description.value,
+        sort_order: Number(f.sort_order.value) || 0, published: Number(f.published.value),
+        closed: Number(f.closed.value)
+      };
+      var id = f.id.value;
+      var req = id
+        ? api("events/" + id, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
+        : api("events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      req.then(function (res) {
+        if (res.ok) { flash("Evento guardado"); resetEvent(); loadEvents(); }
+        else flash((res.data && res.data.error) || "Error", true);
+      });
+    });
+
+    // ---------- GALLERIES ----------
+    // Rellena el desplegable "Galería enlazada" del formulario de blog.
+    function populateGallerySelect(galleries) {
+      var sel = $("post-gallery");
+      if (!sel) return;
+      var current = sel.value;
+      sel.innerHTML = '<option value="">— ninguna —</option>' +
+        galleries.map(function (g) { return '<option value="' + g.id + '">' + esc(g.title) + "</option>"; }).join("");
+      sel.value = current;
+    }
+
+    function addPhotoUrl(gid, url, caption) {
+      return api("galleries/" + gid + "/photos", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: url, caption: caption || "" })
+      }).then(function (res) {
+        if (!res.ok) { flash((res.data && res.data.error) || "Error", true); return false; }
+        return true;
+      });
+    }
+
+    // Sube y añade varias fotos a una galería, una tras otra.
+    function handleGalleryFiles(gid, fileList) {
+      var files = Array.prototype.slice.call(fileList).filter(function (f) { return /^image\//.test(f.type); });
+      if (!files.length) return;
+      var done = 0;
+      flash("Subiendo " + files.length + " foto(s)…");
+      (function next(i) {
+        if (i >= files.length) { flash(done + " foto(s) añadida(s)"); loadGalleries(); return; }
+        uploadImage(files[i])
+          .then(function (res) { if (res.ok) return addPhotoUrl(gid, res.data.url).then(function (ok) { if (ok) done++; }); else flash((res.data && res.data.error) || "Error subiendo", true); })
+          .catch(function (err) { flash(err.message || "Error", true); })
+          .then(function () { next(i + 1); });
+      })(0);
+    }
+
+    function loadGalleries() {
+      api("galleries?all=1").then(function (res) {
+        var list = $("gallery-list");
+        var galleries = (res.data && res.data.galleries) || [];
+        populateGallerySelect(galleries);
+        if (!galleries.length) { list.innerHTML = '<p class="muted">Sin galerías.</p>'; return; }
+        list.innerHTML = "";
+        galleries.forEach(function (g) {
+          var wrap = document.createElement("div");
+          wrap.className = "list-item";
+          wrap.style.flexDirection = "column";
+          var thumbs = (g.photos || []).map(function (ph) {
+            return '<div class="thumb"><img src="' + esc(ph.url) + '" alt=""><button data-delphoto="' + ph.id + '" title="Borrar foto">✕</button></div>';
+          }).join("");
+          wrap.innerHTML =
+            '<div class="row grow" style="width:100%;justify-content:space-between">' +
+            '<div><h3>' + esc(g.title) + '</h3><span class="muted">' + esc(g.description || "") + '</span></div>' +
+            '<div class="row"><button data-editg="' + g.id + '">Editar</button><button class="danger" data-delg="' + g.id + '">Borrar</button></div></div>' +
+            '<div class="thumbs" style="width:100%">' + thumbs + '</div>' +
+            '<div class="dropzone" data-drop="' + g.id + '" style="width:100%;margin-top:0.6rem">' +
+              '<span class="dropzone__text">Arrastra fotos aquí o haz clic para elegir (varias a la vez)</span>' +
+              '<input type="file" accept="image/*" multiple hidden data-photofile="' + g.id + '"></div>' +
+            '<div class="row" style="width:100%;margin-top:0.5rem">' +
+              '<input class="grow" placeholder="…o pega la URL de una foto" data-photourl="' + g.id + '">' +
+              '<button data-addphoto="' + g.id + '">Añadir por URL</button></div>';
+          list.appendChild(wrap);
+        });
+        // editar/borrar galería
+        list.querySelectorAll("[data-editg]").forEach(function (b) {
+          b.onclick = function () { editGallery(galleries.find(function (x) { return x.id == b.dataset.editg; })); };
+        });
+        list.querySelectorAll("[data-delg]").forEach(function (b) {
+          b.onclick = function () { if (confirm("¿Borrar la galería y todas sus fotos?")) api("galleries/" + b.dataset.delg, { method: "DELETE" }).then(function () { flash("Galería borrada"); loadGalleries(); }); };
+        });
+        // borrar foto
+        list.querySelectorAll("[data-delphoto]").forEach(function (b) {
+          b.onclick = function () { api("photos/" + b.dataset.delphoto, { method: "DELETE" }).then(function () { flash("Foto borrada"); loadGalleries(); }); };
+        });
+        // Añadir foto por URL
+        list.querySelectorAll("[data-addphoto]").forEach(function (b) {
+          b.onclick = function () {
+            var gid = b.dataset.addphoto;
+            var urlInput = list.querySelector('[data-photourl="' + gid + '"]');
+            var url = urlInput.value.trim();
+            if (!url) { flash("Pega una URL o arrastra una foto", true); return; }
+            addPhotoUrl(gid, url).then(function (ok) { if (ok) { flash("Foto añadida"); loadGalleries(); } });
+          };
+        });
+        // Zonas de arrastrar-soltar (subida de archivos, varias a la vez)
+        list.querySelectorAll("[data-drop]").forEach(function (zone) {
+          var gid = zone.dataset.drop;
+          var fileInput = zone.querySelector('input[type="file"]');
+          zone.addEventListener("click", function () { fileInput.click(); });
+          fileInput.addEventListener("change", function () { handleGalleryFiles(gid, fileInput.files); });
+          makeDropzone(zone, function (files) { handleGalleryFiles(gid, files); });
+        });
+      });
+    }
+    function editGallery(g) {
+      if (!g) return;
+      var f = $("gallery-form");
+      f.id.value = g.id; f.title.value = g.title; f.description.value = g.description || "";
+      $("gallery-form-title").textContent = "Editar galería";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function resetGallery() { $("gallery-form").reset(); $("gallery-form").id.value = ""; $("gallery-form-title").textContent = "Nueva galería"; }
+    $("gallery-reset").onclick = resetGallery;
+    $("gallery-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var f = e.target;
+      var payload = { title: f.title.value, description: f.description.value };
+      var id = f.id.value;
+      var req = id
+        ? api("galleries/" + id, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
+        : api("galleries", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      req.then(function (res) {
+        if (res.ok) { flash("Galería guardada"); resetGallery(); loadGalleries(); }
+        else flash((res.data && res.data.error) || "Error", true);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+{
+  "name": "mtg-oldschool-club-kit",
+  "version": "1.0.0",
+  "description": "Web de una asociacion de juego (blog, eventos, galerias) con plataforma de torneos, quiz, retratos con IA y avisos por WhatsApp. Cloudflare Pages + D1.",
+  "scripts": {
+    "bootstrap": "node scripts/bootstrap.mjs",
+    "memoria": "node scripts/memoria.mjs",
+    "dev": "wrangler pages dev public",
+    "db:local": "wrangler d1 execute oraculo-db --local --file=schema.sql",
+    "db:remote": "wrangler d1 execute oraculo-db --remote --file=schema.sql",
+    "deploy": "wrangler pages deploy public --project-name oraculo-del-norte --branch production --commit-dirty=true",
+    "deploy:pruebas": "wrangler pages deploy public --project-name oraculo-del-norte --branch pruebas --commit-dirty=true",
+    "test": "node --test \"tests/**/*.test.js\"",
+    "test:torneo": "node --test \"tests/torneo/**/*.test.js\"",
+    "evt:db:local": "wrangler d1 execute oraculo-db --local --file=migrations/001_evento_shandalar.sql && wrangler d1 execute oraculo-db --local --file=migrations/002_tokens_participante.sql && wrangler d1 execute oraculo-db --local --file=migrations/003_participantes_web.sql && wrangler d1 execute oraculo-db --local --file=migrations/004_fotos_mazo.sql && wrangler d1 execute oraculo-db --local --file=migrations/005_telefono_solicitudes.sql && wrangler d1 execute oraculo-db --local --file=migrations/006_concurso_mazo.sql && wrangler d1 execute oraculo-db --local --file=migrations/007_notificaciones.sql && wrangler d1 execute oraculo-db --local --file=migrations/008_generador_global.sql && wrangler d1 execute oraculo-db --local --file=migrations/009_idioma_notificaciones.sql && wrangler d1 execute oraculo-db --local --file=migrations/010_amistosos.sql",
+    "evt:db:remote": "wrangler d1 execute oraculo-db --remote --file=migrations/001_evento_shandalar.sql && wrangler d1 execute oraculo-db --remote --file=migrations/002_tokens_participante.sql && wrangler d1 execute oraculo-db --remote --file=migrations/003_participantes_web.sql && wrangler d1 execute oraculo-db --remote --file=migrations/004_fotos_mazo.sql && wrangler d1 execute oraculo-db --remote --file=migrations/005_telefono_solicitudes.sql && wrangler d1 execute oraculo-db --remote --file=migrations/006_concurso_mazo.sql && wrangler d1 execute oraculo-db --remote --file=migrations/007_notificaciones.sql && wrangler d1 execute oraculo-db --remote --file=migrations/008_generador_global.sql && wrangler d1 execute oraculo-db --remote --file=migrations/009_idioma_notificaciones.sql && wrangler d1 execute oraculo-db --remote --file=migrations/010_amistosos.sql",
+    "evt:simular": "node tests/e2e/simulacion.mjs",
+    "evt:escenario": "node tests/e2e/escenario-panel.mjs",
+    "evt:correccion": "node tests/e2e/correccion-y-reemparejamiento.mjs",
+    "build:qr": "esbuild node_modules/qrcode/lib/browser.js --bundle --format=iife --global-name=QRCode --minify --target=es2019 --outfile=public/evento-assets/qrcode-1.5.4.min.js",
+    "evt:whatsapp": "node tests/e2e/whatsapp-cola.mjs",
+    "ext:probar-dom": "node tests/extension/servir.mjs",
+    "ext:empaquetar": "node scripts/empaquetar-extension.mjs",
+    "dev:lan": "node scripts/dev-lan.mjs",
+    "evt:avisos-tiempo": "node tests/e2e/avisos-tiempo.mjs",
+    "evt:quiz": "node tests/e2e/quiz.mjs",
+    "quiz:cartas": "node scripts/generar-cartas-quiz.mjs",
+    "evt:retratos": "node tests/e2e/retratos.mjs",
+    "evt:mazos": "node tests/e2e/fotos-mazo.mjs",
+    "evt:concurso": "node tests/e2e/concurso-mazo.mjs",
+    "evt:listado": "node tests/e2e/listado-jugadores.mjs",
+    "evt:notificaciones": "node tests/e2e/notificaciones.mjs",
+    "evt:mis-eventos": "node tests/e2e/mis-eventos.mjs",
+    "vapid:generar": "node scripts/generar-vapid.mjs",
+    "copia": "node scripts/copia-seguridad.mjs",
+    "personalizar": "node scripts/personalizar.mjs",
+    "vapid:subir": "node scripts/subir-vapid.mjs",
+    "evt:medir": "node tests/e2e/medir-consumo.mjs http://127.0.0.1:8797 39 6",
+    "evt:ausentes": "node tests/e2e/ausentes-y-amistosos.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "qrcode": "1.5.4",
+    "wrangler": "^4.110.0"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  }
+}

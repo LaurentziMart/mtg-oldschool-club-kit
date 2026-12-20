@@ -1,0 +1,14 @@
+{
+  "name": "Oráculo del Norte · Mi mesa",
+  "short_name": "Mi mesa",
+  "id": "/evento/",
+  "scope": "/evento/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0b0c",
+  "theme_color": "#0b0b0c",
+  "icons": [
+    { "src": "/evento-assets/icono-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "/evento-assets/icono-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" }
+  ]
+}

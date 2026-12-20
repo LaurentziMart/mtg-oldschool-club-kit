@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="mp" cx="46%" cy="42%" r="80%">
+      <stop offset="0%" stop-color="#e7dabf"/>
+      <stop offset="64%" stop-color="#d3bd94"/>
+      <stop offset="100%" stop-color="#a98a58"/>
+    </radialGradient>
+    <filter id="mstain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.008 0.01" numOctaves="4" seed="6" stitchTiles="stitch"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.34  0 0 0 0 0.25 0 0 0 0 0.12  0 0 0 0.32 0"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#mp)"/>
+
+  <!-- Graticula (retícula de mapa) -->
+  <g stroke="#8a6c3f" stroke-width="1" opacity="0.16">
+    <path d="M0,150 H1600 M0,300 H1600 M0,450 H1600 M0,600 H1600 M0,750 H1600"/>
+    <path d="M200,0 V900 M400,0 V900 M600,0 V900 M800,0 V900 M1000,0 V900 M1200,0 V900 M1400,0 V900"/>
+  </g>
+
+  <!-- Mar: líneas de costa concéntricas tenues -->
+  <g fill="none" stroke="#7d5f34" opacity="0.14" stroke-width="1.2">
+    <path d="M330,470 C250,380 250,250 380,210 C520,168 640,250 660,360 C680,470 560,560 440,548 C360,540 360,540 330,470 Z"/>
+    <path d="M312,478 C222,382 224,236 372,192 C528,146 662,238 684,362 C704,486 566,582 436,568"/>
+  </g>
+
+  <!-- Masa de tierra 1 -->
+  <path d="M340,470 C270,390 274,262 388,224 C512,182 626,262 646,364 C664,466 556,552 448,540 C374,532 402,540 340,470 Z"
+        fill="#c9b485" stroke="#6e5330" stroke-width="2.4" opacity="0.9"/>
+  <!-- Masa de tierra 2 (isla) -->
+  <path d="M980,300 C940,250 1010,196 1096,214 C1200,236 1244,320 1206,392 C1170,458 1060,468 1008,414 C966,372 1020,360 980,300 Z"
+        fill="#c9b485" stroke="#6e5330" stroke-width="2.4" opacity="0.9"/>
+  <!-- Península inferior -->
+  <path d="M760,760 C720,690 800,628 900,646 C1010,666 1052,742 1016,800 C984,852 1180,900 1180,900 L720,900 C720,900 792,812 760,760 Z"
+        fill="#c9b485" stroke="#6e5330" stroke-width="2.4" opacity="0.9"/>
+
+  <!-- Iconos de relieve: montañas y bosques -->
+  <g stroke="#5f4526" stroke-width="2" fill="none" opacity="0.55" stroke-linejoin="round">
+    <path d="M420,360 l22,-34 l22,34 M452,372 l24,-40 l24,40"/>
+    <path d="M1060,320 l20,-30 l20,30 M1092,330 l20,-30 l20,30"/>
+    <path d="M840,730 l20,-30 l20,30"/>
+  </g>
+  <g fill="#5f4526" opacity="0.4">
+    <path d="M360,470 l7,-16 l7,16 z"/><path d="M378,474 l7,-16 l7,16 z"/>
+    <path d="M980,400 l7,-16 l7,16 z"/><path d="M998,404 l7,-16 l7,16 z"/>
+    <path d="M900,700 l7,-16 l7,16 z"/>
+  </g>
+
+  <!-- Ruta punteada con marcas -->
+  <path d="M430,470 C620,540 760,420 1040,360" fill="none" stroke="#5a3f21" stroke-width="2.2" stroke-dasharray="2 12" stroke-linecap="round" opacity="0.6"/>
+  <g stroke="#7a2320" stroke-width="3" opacity="0.7">
+    <path d="M424,464 l12,12 M436,464 l-12,12"/>
+    <path d="M1034,354 l12,12 M1046,354 l-12,12"/>
+  </g>
+
+  <!-- Rosa de los vientos -->
+  <g transform="translate(1360,180)" opacity="0.6">
+    <circle r="66" fill="none" stroke="#6e5330" stroke-width="1.4"/>
+    <circle r="52" fill="none" stroke="#6e5330" stroke-width="1"/>
+    <g fill="#5a3f21">
+      <polygon points="0,-64 9,-8 0,0 -9,-8"/>
+      <polygon points="0,64 9,8 0,0 -9,8" opacity="0.7"/>
+      <polygon points="64,0 8,9 0,0 8,-9" opacity="0.7"/>
+      <polygon points="-64,0 -8,9 0,0 -8,-9" opacity="0.7"/>
+    </g>
+    <g fill="#6e5330" opacity="0.6">
+      <polygon points="40,-40 8,-8 0,0"/><polygon points="40,40 8,8 0,0"/>
+      <polygon points="-40,40 -8,8 0,0"/><polygon points="-40,-40 -8,-8 0,0"/>
+    </g>
+  </g>
+
+  <!-- Serpiente/monstruo marino insinuado -->
+  <path d="M300,760 q20,-24 40,0 q20,24 40,0 q20,-24 40,0" fill="none" stroke="#6e5330" stroke-width="2.4" opacity="0.4"/>
+
+  <!-- envejecido: manchas -->
+  <rect width="1600" height="900" filter="url(#mstain)" opacity="0.4"/>
+
+  <!-- Marco doble -->
+  <g fill="none" stroke="#5a3f21" opacity="0.7">
+    <rect x="26" y="26" width="1548" height="848" stroke-width="6"/>
+    <rect x="42" y="42" width="1516" height="816" stroke-width="1.5"/>
+  </g>
+
+  <!-- bordes oscurecidos -->
+  <radialGradient id="mv" cx="50%" cy="46%" r="72%">
+    <stop offset="60%" stop-color="#3a2a12" stop-opacity="0"/>
+    <stop offset="100%" stop-color="#3a2a12" stop-opacity="0.6"/>
+  </radialGradient>
+  <rect width="1600" height="900" fill="url(#mv)"/>
+</svg>

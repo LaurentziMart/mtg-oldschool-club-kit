@@ -1,0 +1,32 @@
+# Configuración de Cloudflare Pages + D1 + R2
+# El nombre del proyecto Pages se define al conectarlo en el panel de Cloudflare.
+
+name = "oraculo-del-norte"
+compatibility_date = "2024-11-01"
+pages_build_output_dir = "public"
+
+# --- Base de datos SQLite (D1) ---
+# Crea la BD con:  wrangler d1 create oraculo-db
+# y pega aquí el database_id que te devuelve.
+[[d1_databases]]
+binding = "DB"                 # nombre del binding usado en las Functions: env.DB
+database_name = "oraculo-db"
+database_id = "PEGA_AQUI_EL_DATABASE_ID"   # lo da: npx wrangler d1 create oraculo-db
+
+# --- Almacenamiento de imágenes (R2) ---
+# DESACTIVADO de momento: R2 requiere añadir una tarjeta a la cuenta (sin cargo bajo 10 GB).
+# Mientras tanto, las fotos se añaden pegando su URL en el panel.
+# Para activarlo más tarde: crea el bucket con  npx wrangler r2 bucket create oraculo-media
+# y descomenta las 3 líneas de abajo, luego  npm run deploy
+# [[r2_buckets]]
+# binding = "MEDIA"              # env.MEDIA
+# bucket_name = "oraculo-media"
+
+# --- Variables NO secretas ---
+[vars]
+ADMIN_USER = "admin"
+
+# Los secretos (ADMIN_PASSWORD y SESSION_SECRET) NO van aquí.
+# Se configuran en el panel de Pages → Settings → Environment variables (cifrados)
+# o con:  wrangler pages secret put ADMIN_PASSWORD
+#         wrangler pages secret put SESSION_SECRET

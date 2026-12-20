@@ -1,0 +1,13 @@
+# Cache en el navegador para lo que casi nunca cambia (ver docs/LIMITES-Y-RENDIMIENTO.md).
+# Lo demas (HTML, JS) se revalida en cada visita: asi un cambio llega al momento.
+# Si sustituyes una imagen de estas carpetas por otra con el MISMO nombre, los
+# moviles pueden tardar hasta un dia en verla: mejor dale un nombre nuevo.
+
+/evento-assets/fuentes/*
+  Cache-Control: public, max-age=2592000, immutable
+
+/evento-assets/contador/*
+  Cache-Control: public, max-age=86400
+
+/assets/img/*
+  Cache-Control: public, max-age=86400

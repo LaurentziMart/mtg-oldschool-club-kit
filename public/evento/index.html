@@ -1,0 +1,2350 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0b0b0c">
+  <link rel="manifest" href="/evento/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/evento-assets/icono-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Mi mesa">
+  <script src="/evento-assets/idioma.js"></script>
+  <title>Mi mesa · Oráculo del Norte</title>
+  <link rel="icon" type="image/jpeg" href="/assets/img/logo.jpg">
+  <style>
+    :root {
+      --charcoal: #0b0b0c; --coal: #131313; --gold: #d9b66f; --gold-bright: #f0d38c;
+      --parchment: #e8dcc4; --ink: #2a1b0b; --wine: #692021; --wine-bright: #9b3532;
+      --line: rgba(217, 182, 111, 0.42); --ok: #4e9a63; --warn: #c9a23c; --err: #b5514c;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      min-height: 100vh; color: #eee5d3;
+      background: linear-gradient(rgba(6,7,12,0.82), rgba(6,7,12,0.92)), url("/assets/img/bg-shandalar.jpg") center / cover fixed, var(--coal);
+      font-family: Georgia, "Times New Roman", serif; font-size: 17px; line-height: 1.5;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .wrap { max-width: 34rem; margin: 0 auto; padding: 0.9rem 0.9rem 3rem; }
+    h1, h2 { color: var(--gold-bright); font-weight: 600; margin: 0; }
+    h1 { font-size: 1.15rem; }
+    h2 { font-size: 1.05rem; margin-bottom: 0.5rem; }
+    .muted { color: #b8a179; font-size: 0.92rem; }
+    .hidden { display: none !important; }
+    .card {
+      border: 1px solid var(--line); border-radius: 10px; padding: 1rem;
+      background: rgba(20, 12, 10, 0.86); margin-bottom: 0.8rem;
+    }
+    button {
+      font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line);
+      color: var(--parchment); background: linear-gradient(#3a2415, #241209);
+      min-height: 3.2rem; padding: 0.6rem 1rem; width: 100%;
+    }
+    button:active { filter: brightness(1.25); }
+    button:disabled { opacity: 0.45; }
+    button.primario { background: linear-gradient(var(--wine-bright), var(--wine)); border-color: var(--wine-bright); font-weight: 600; }
+    button.secundario { background: transparent; }
+    button.peligro { background: transparent; border-color: var(--err); color: #f0b0aa; }
+    button.enlace { min-height: auto; width: auto; padding: 0.3rem 0.5rem; background: transparent; border: none; color: var(--gold); text-decoration: underline; font-size: 0.9rem; }
+
+    .cabecera { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; margin-bottom: 0.8rem; }
+    .cabecera .sigilo {
+      flex: none; width: 2.3rem; height: 2.3rem; border: 2px solid var(--line); border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center; color: var(--gold-bright); font-weight: 700; font-size: 0.85rem;
+    }
+    .cabecera .titulo { flex: 1; min-width: 0; }
+    .cabecera .titulo h1, .cabecera .titulo div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .banda { border-radius: 8px; padding: 0.65rem 0.85rem; margin-bottom: 0.8rem; font-size: 0.95rem; }
+    .banda.offline { background: rgba(122,35,32,0.35); border: 1px solid var(--err); }
+    .banda.tip { background: rgba(138,106,31,0.2); border: 1px solid var(--warn); }
+
+    /* Ronda: lo primero que se ve, sin nada delante */
+    .ronda-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+    .mesa-num { font-size: 3.4rem; line-height: 1; color: var(--gold-bright); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .mesa-etq { font-size: 0.85rem; color: var(--gold); text-transform: uppercase; letter-spacing: 0.08em; }
+    .rival { margin-top: 0.7rem; font-size: 1.25rem; }
+    .rival strong { color: var(--parchment); }
+    .reloj { font-size: 2.4rem; font-variant-numeric: tabular-nums; color: var(--gold-bright); text-align: right; line-height: 1.05; }
+    .reloj.agotado { color: #e8948e; }
+    .fila { display: flex; justify-content: space-between; align-items: flex-end; gap: 0.6rem; }
+
+    /* Resultado */
+    .alerta {
+      border: 2px solid var(--warn); background: rgba(138,106,31,0.25); border-radius: 10px;
+      padding: 1rem; margin-bottom: 0.8rem; animation: latido 1.6s ease-in-out 3;
+    }
+    @keyframes latido { 50% { box-shadow: 0 0 0 6px rgba(201,162,60,0.25); } }
+    .marcador-grande { font-size: 2.1rem; text-align: center; color: var(--gold-bright); font-variant-numeric: tabular-nums; margin: 0.4rem 0 0.8rem; }
+    .marcador-grande small { display: block; font-size: 0.85rem; color: #b8a179; }
+    .rejilla { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
+    .rejilla button { min-height: 4rem; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+    .rejilla button b { font-size: 1.45rem; font-variant-numeric: tabular-nums; }
+    .rejilla button span { font-size: 0.78rem; color: #c9b389; }
+    .rejilla button.gano { border-color: rgba(78,154,99,0.7); }
+    .rejilla button.empato { border-color: rgba(201,162,60,0.7); }
+    .rejilla button.pierdo { border-color: rgba(181,81,76,0.7); }
+    .pila { display: grid; gap: 0.5rem; margin-top: 0.6rem; }
+    .estado-ok { color: #9fd3ac; }
+    .estado-err { color: #f0b0aa; }
+
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; text-align: center; }
+    .stats div b { display: block; font-size: 1.5rem; color: var(--gold-bright); font-variant-numeric: tabular-nums; }
+    .stats div span { font-size: 0.8rem; color: #b8a179; }
+
+    .pie { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-top: 0.4rem; }
+    .pie button { width: auto; min-height: 2.6rem; padding: 0.4rem 0.9rem; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); transform: translateX(-50%);
+      background: #1b100d; border: 1px solid var(--gold); border-radius: 8px; padding: 0.75rem 1rem;
+      max-width: 92vw; z-index: 40; box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    }
+    .foto-mia { width: 7.5rem; height: 7.5rem; object-fit: cover; border-radius: 50%; border: 2px solid var(--line); display: block; margin: 0.3rem auto 0.7rem; background: #1b100d; }
+    .check { display: flex; gap: 0.6rem; align-items: flex-start; margin: 0.4rem 0 0.8rem; font-size: 0.95rem; }
+    .check input { width: 1.4rem; height: 1.4rem; flex: none; margin-top: 0.1rem; }
+    .mazos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem; margin: 0.3rem 0 0.7rem; }
+    .mazo { display: grid; gap: 0.2rem; align-content: start; text-align: center; }
+    .mazo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); background: #1b100d; display: block; }
+    .mazo .muted { overflow-wrap: anywhere; }
+    .concurso { border-color: var(--gold); }
+    .cuenta-atras { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; text-align: center; margin: 0.4rem 0 0.8rem; }
+    .cuenta-atras div { border: 1px solid var(--line); border-radius: 8px; padding: 0.35rem 0.2rem; background: #1b100d; }
+    .cuenta-atras strong { display: block; font-size: 1.5rem; color: var(--gold); font-variant-numeric: tabular-nums; }
+    .cuenta-atras span { font-size: 0.75rem; }
+    .campo-pie { font: inherit; width: 100%; box-sizing: border-box; padding: 0.55rem 0.7rem; border-radius: 8px; border: 1px solid var(--line); background: #1b100d; color: inherit; }
+    /* Menu de eventos del jugador */
+    .eventos { display: flex; gap: 0.45rem; overflow-x: auto; margin: -0.2rem 0 0.8rem; padding-bottom: 0.2rem; scrollbar-width: none; }
+    .eventos::-webkit-scrollbar { display: none; }
+    .eventos button { flex: none; width: auto; min-height: auto; padding: 0.45rem 0.8rem; border-radius: 999px; background: rgba(20,12,10,0.86); text-align: left; line-height: 1.2; }
+    .eventos button.activo { background: linear-gradient(var(--wine-bright), var(--wine)); border-color: var(--wine-bright); }
+    .eventos button span { display: block; font-size: 0.75rem; color: #d9c9a8; }
+
+    /* Historial: mis partidas, rondas y clasificacion */
+    .partida { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 0.6rem; padding: 0.45rem 0; border-bottom: 1px solid rgba(217,182,111,0.18); }
+    .partida:last-child { border-bottom: none; }
+    .partida .res { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+    .partida .res.victoria { color: #8fd19e; } .partida .res.derrota { color: #e8948e; } .partida .res.empate { color: var(--gold-bright); }
+    details.plegable { margin-top: 0.7rem; border-top: 1px solid rgba(217,182,111,0.25); padding-top: 0.5rem; }
+    details.plegable summary { cursor: pointer; color: var(--gold); padding: 0.3rem 0; }
+    .mesas { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin: 0.3rem 0 0.6rem; }
+    .mesas td { padding: 0.3rem 0.25rem; border-bottom: 1px solid rgba(217,182,111,0.14); vertical-align: top; }
+    .mesas td.n, .mesas td.r { white-space: nowrap; color: #b8a179; font-variant-numeric: tabular-nums; }
+    .mesas td.r { text-align: right; color: var(--parchment); }
+    .mesas tr.yo td { color: var(--gold-bright); }
+    .ronda-tit { color: var(--gold-bright); font-size: 0.95rem; margin-top: 0.5rem; }
+    .tabla-final { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+    .tabla-final td { padding: 0.35rem 0.3rem; border-bottom: 1px solid rgba(217,182,111,0.18); }
+    .tabla-final td.pos { width: 2.4rem; text-align: right; color: var(--gold); font-variant-numeric: tabular-nums; }
+    .tabla-final td.det { text-align: right; color: #b8a179; font-size: 0.85rem; white-space: nowrap; }
+    .tabla-final tr.yo td { color: var(--gold-bright); font-weight: 700; }
+    .ganador { text-align: center; font-size: 1.2rem; color: var(--gold-bright); margin: 0 0 0.6rem; }
+    .centro { text-align: center; padding: 2rem 0.5rem; }
+    .centro .sigilo-grande {
+      width: 4.5rem; height: 4.5rem; margin: 0 auto 1rem; border: 2px solid var(--line); border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; color: var(--gold-bright); font-size: 1.4rem; font-weight: 700;
+    }
+
+    /* ---------- Quiz: los enigmas del sabio, al estilo de Shandalar ---------- */
+    @font-face { font-family: "Planewalker"; src: url("/evento-assets/fuentes/Planewalker.ttf") format("truetype"); font-display: swap; }
+    @font-face { font-family: "Planewalker Dings"; src: url("/evento-assets/fuentes/PlanewalkerDings.ttf") format("truetype"); font-display: block; }
+    body.sin-scroll { overflow: hidden; }
+    .quiz {
+      position: fixed; inset: 0; z-index: 30; overflow-y: auto; -webkit-overflow-scrolling: touch; color: var(--parchment);
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      background:
+        radial-gradient(ellipse 60% 38% at 10% 0%, rgba(255, 166, 60, 0.22), transparent 70%),
+        radial-gradient(ellipse 60% 38% at 90% 0%, rgba(255, 166, 60, 0.16), transparent 70%),
+        radial-gradient(ellipse 95% 70% at 50% 115%, rgba(0, 0, 0, 0.9), transparent 70%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.011 0.018' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.05 0 0 0 0 0.04 0 0 0 0 0.03 0 0 0 -1.6 1.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.36 0 0 0 0 0.3 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
+        linear-gradient(#211a16, #0c0908);
+    }
+    /* Luz de vela que tiembla un poco */
+    .quiz::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none;
+      background: radial-gradient(ellipse 55% 32% at 50% 0%, rgba(255, 190, 90, 0.13), transparent 70%);
+      animation: vela 3.4s ease-in-out infinite alternate;
+    }
+    @keyframes vela { 0% { opacity: 0.5; } 35% { opacity: 0.95; } 60% { opacity: 0.65; } 100% { opacity: 1; } }
+    .quiz-marco { position: relative; max-width: 34rem; margin: 0 auto; padding: 0.7rem 0.9rem 2.5rem; }
+    .quiz-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 2.6rem; }
+    .quiz-volver { width: auto; min-height: 2.4rem; padding: 0.3rem 0.7rem; background: rgba(0, 0, 0, 0.35); border-color: rgba(217, 182, 111, 0.35); color: var(--gold); font-size: 0.9rem; }
+    .quiz-pips { display: flex; gap: 6px; flex: 1; justify-content: center; }
+    .pip { width: 10px; height: 10px; transform: rotate(45deg); border: 1px solid #8a6a2e; background: #140e0a; box-shadow: inset 0 0 3px #000; }
+    .pip.hecho, .pip.bien { background: linear-gradient(135deg, #fff0c2, #b8893a 60%, #6d4c1c); }
+    .pip.actual { border-color: #fff0c2; box-shadow: 0 0 8px 2px rgba(240, 211, 140, 0.75); }
+    .pip.mal { background: linear-gradient(135deg, #e0776f, #7a2320 60%, #3b0f0d); border-color: #7a2320; }
+    .quiz-reloj { display: flex; align-items: center; justify-content: flex-end; gap: 0.35rem; min-width: 5.4rem; font-family: "Planewalker", Georgia, serif; font-size: 1.3rem; color: var(--gold-bright); font-variant-numeric: tabular-nums; }
+    .reloj-arena { display: inline-block; width: 0.72rem; height: 1.05rem; background: linear-gradient(#fff0c2, #8a6a2e); clip-path: polygon(0 0, 100% 0, 58% 50%, 100% 100%, 0 100%, 42% 50%); }
+
+    .pergamino {
+      position: relative; margin: 1.3rem 0.4rem 1.2rem; padding: 1.25rem 1.05rem 1.15rem; color: var(--ink);
+      background:
+        radial-gradient(ellipse at 50% 42%, rgba(255, 250, 232, 0.55), transparent 62%),
+        radial-gradient(ellipse at 50% 50%, #ecdfbd 0%, #dcc596 60%, #b3905c 100%);
+      box-shadow: inset 0 0 38px rgba(105, 65, 22, 0.55), 0 16px 32px rgba(0, 0, 0, 0.7);
+      border-left: 1px solid rgba(90, 60, 20, 0.5); border-right: 1px solid rgba(90, 60, 20, 0.5);
+    }
+    /* Los rodillos del pergamino */
+    .pergamino::before, .pergamino::after {
+      content: ""; position: absolute; left: -10px; right: -10px; height: 16px; border-radius: 8px;
+      background: linear-gradient(#3f2510, #b07c43 42%, #6b4220 68%, #2f1b0a);
+      box-shadow: 0 3px 7px rgba(0, 0, 0, 0.6);
+    }
+    .pergamino::before { top: -10px; }
+    .pergamino::after { bottom: -10px; }
+    .pergamino.entra { animation: desplegar 0.35s ease-out; transform-origin: 50% 0; }
+    @keyframes desplegar { from { opacity: 0; transform: scaleY(0.9); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .quiz::before, .pergamino.entra { animation: none; } }
+    .quiz-titulo { font-family: "Planewalker", Georgia, serif; font-weight: normal; font-size: 1.8rem; line-height: 1.1; text-align: center; color: #4a1c12; margin: 0.1rem 0 0.6rem; }
+    .quiz-narracion { font-style: italic; margin: 0 0 0.7rem; }
+    .quiz-reglas { margin: 0; padding-left: 1.2rem; }
+    .quiz-reglas li { margin: 0.25rem 0; }
+    .quiz-numero { font-family: "Planewalker", Georgia, serif; text-align: center; color: #6b4a22; letter-spacing: 0.05em; margin-bottom: 0.55rem; }
+    .quiz-dificultad { display: inline-block; margin-left: 0.45rem; padding: 0 0.5rem; border-radius: 10px; letter-spacing: 0; }
+    .dif-1, .dif-2 { color: #7a5a30; border: 1px solid rgba(122, 90, 48, 0.35); }
+    .dif-3 { color: #7a3f10; border: 1px solid rgba(122, 63, 16, 0.6); background: rgba(201, 162, 60, 0.18); }
+    .dif-4 { color: #fff2d6; background: linear-gradient(#b0671f, #7a3f10); }
+    .dif-5 { color: #fff3d0; background: linear-gradient(#b23b36, #5a1414); box-shadow: 0 0 10px rgba(178, 59, 54, 0.65); }
+    .pergamino.legendario { box-shadow: inset 0 0 38px rgba(105, 65, 22, 0.55), 0 0 26px 4px rgba(170, 40, 30, 0.55), 0 16px 32px rgba(0, 0, 0, 0.7); }
+    .quiz-enunciado { font-family: "Planewalker", Georgia, serif; font-size: 1.5rem; line-height: 1.25; text-align: center; color: #2a1408; margin: 0.25rem 0 0.1rem; }
+
+    .arte-marco {
+      margin: 0 auto 0.8rem; max-width: 20rem; padding: 5px; border-radius: 4px;
+      background: linear-gradient(135deg, #f3d78f, #7a5a26 35%, #e3c27c 55%, #5e4219);
+      box-shadow: 0 5px 14px rgba(40, 20, 5, 0.55);
+    }
+    .arte-marco img { display: block; width: 100%; aspect-ratio: 626 / 457; object-fit: cover; border: 2px solid #1a120b; background: #2a1b0b; }
+    .arte-placa { font-family: "Planewalker", Georgia, serif; font-size: 1.12rem; text-align: center; color: var(--gold-bright); background: linear-gradient(#3b2a1a, #1c130c); border: 1px solid #0d0906; margin-top: 4px; padding: 0.2rem 0.4rem; }
+    .arte-artista { font-size: 0.7rem; font-style: italic; text-align: right; color: #2e2010; padding: 2px 2px 0; }
+
+    .opciones-quiz { display: grid; gap: 0.6rem; margin: 0 0.4rem 1rem; }
+    .opcion-quiz {
+      position: relative; text-align: left; min-height: 3.4rem; padding: 0.55rem 0.9rem 0.55rem 3.1rem;
+      font-family: "Planewalker", Georgia, serif; font-size: 1.28rem; line-height: 1.15; color: var(--gold-bright); text-shadow: 0 1px 1px #000;
+      background: linear-gradient(#4d3522, #22150b); border: 2px solid #8a6a2e; border-radius: 7px;
+      box-shadow: inset 0 1px 0 rgba(255, 225, 160, 0.25), inset 0 -3px 0 rgba(0, 0, 0, 0.45), 0 4px 10px rgba(0, 0, 0, 0.55);
+    }
+    .opcion-quiz::before {
+      content: attr(data-letra); position: absolute; left: 0.7rem; top: 50%; transform: translateY(-50%);
+      width: 1.65rem; height: 1.65rem; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 0.95rem; color: #2a1408; text-shadow: none; background: radial-gradient(circle at 35% 30%, #fff1c4, #c99a45 55%, #6d4c1c);
+    }
+    .opcion-quiz:disabled { opacity: 1; }
+    .opciones-quiz .opcion-quiz:disabled:not(.elegida) { opacity: 0.5; }
+    .opcion-quiz.elegida { border-color: #fff1c4; box-shadow: 0 0 18px 3px rgba(240, 211, 140, 0.6), inset 0 1px 0 rgba(255, 225, 160, 0.3); }
+    .boton-desafio { text-align: center; padding-left: 0.9rem; margin: 0 0.4rem; width: calc(100% - 0.8rem); }
+    .boton-desafio::before { display: none; }
+
+    /* Pantalla del enigma compacta: las cuatro opciones tienen que verse sin
+       bajar, tambien en un movil con la barra del navegador a la vista. */
+    .pergamino.enigma { margin: 1.05rem 0.4rem 0.95rem; padding: 0.95rem 0.95rem 0.9rem; }
+    .pergamino.enigma .quiz-numero { margin-bottom: 0.4rem; }
+    .pergamino.enigma .quiz-enunciado { font-size: 1.36rem; }
+    .arte-marco.compacto { max-width: 17rem; margin-bottom: 0.55rem; padding: 4px; }
+    .arte-marco.compacto img { max-height: 23vh; }
+    .arte-marco.compacto .arte-placa { font-size: 1rem; padding: 0.12rem 0.4rem; margin-top: 3px; }
+    .arte-marco.compacto .arte-artista { font-size: 0.64rem; padding-top: 1px; }
+    .opciones-quiz { gap: 0.5rem; }
+    .opcion-quiz { min-height: 3.05rem; padding: 0.45rem 0.8rem 0.45rem 2.95rem; font-size: 1.22rem; }
+    .opcion-quiz::before { width: 1.55rem; height: 1.55rem; left: 0.65rem; }
+    /* Si las opciones son numeros, en dos columnas. */
+    .opciones-quiz.cortas { grid-template-columns: 1fr 1fr; }
+    .opciones-quiz.cortas .opcion-quiz { text-align: center; font-size: 1.45rem; }
+    @media (max-height: 700px) {
+      .quiz-cabecera { min-height: 2.25rem; }
+      .pergamino.enigma { margin-top: 0.85rem; padding-top: 0.8rem; padding-bottom: 0.75rem; }
+      .pergamino.enigma .quiz-enunciado { font-size: 1.22rem; }
+      .arte-marco.compacto img { max-height: 19vh; }
+      .opcion-quiz { min-height: 2.8rem; font-size: 1.12rem; }
+    }
+    /* Aviso por si aun asi queda alguna opcion por debajo */
+    .quiz-mas {
+      position: fixed; left: 50%; bottom: calc(0.9rem + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 35;
+      padding: 0.4rem 1rem; border-radius: 999px; border: 1px solid #c99a45; background: rgba(20, 12, 8, 0.94);
+      color: #f3d78f; font-size: 0.95rem; white-space: nowrap; pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+      animation: rebote 1.3s ease-in-out infinite;
+    }
+    @keyframes rebote { 50% { transform: translate(-50%, 4px); } }
+
+    /* Simbolos de mana: {W} {U} {B} {R} {G} y costes genericos */
+    .mana {
+      display: inline-flex; align-items: center; justify-content: center; width: 1.3em; height: 1.3em; margin: 0 0.05em;
+      border-radius: 50%; vertical-align: -0.2em; font-size: 0.85em; line-height: 1; color: #151515; text-shadow: none;
+      box-shadow: -1px 1px 0 rgba(0, 0, 0, 0.6);
+    }
+    .mana-W, .mana-U, .mana-B, .mana-R, .mana-G { font-family: "Planewalker Dings"; }
+    .mana-W { background: #f9f7d8; }
+    .mana-U { background: #a9d3ef; }
+    .mana-B { background: #c3b8b0; }
+    .mana-R { background: #f2a47f; }
+    .mana-G { background: #9fcf9f; }
+    .mana-N { background: #cfc7bf; font-family: Georgia, serif; font-weight: 700; }
+
+    .quiz-marcador { text-align: center; margin: 0.1rem 0 0.6rem; }
+    .quiz-aciertos { display: block; font-family: "Planewalker", Georgia, serif; font-size: 3.2rem; line-height: 1; color: #4a1c12; }
+    .quiz-tiempo { display: block; color: #5c4128; margin-top: 0.25rem; }
+    .quiz-destino { text-align: center; font-style: italic; margin: 0.7rem 0 0.45rem; }
+    .quiz-nivel { font-family: "Planewalker", Georgia, serif; font-size: 1.4rem; text-align: center; color: #4a1c12; margin: 0.2rem 0 0; }
+    .quiz-subtitulo { font-family: "Planewalker", Georgia, serif; font-weight: normal; font-size: 1.45rem; text-align: center; color: var(--gold-bright); margin: 1.3rem 0 0.6rem; }
+    .quiz-repaso { list-style: none; margin: 0 0.4rem 1.2rem; padding: 0; display: grid; gap: 0.55rem; }
+    .repaso { background: rgba(18, 11, 7, 0.86); border: 1px solid rgba(217, 182, 111, 0.3); border-left: 4px solid #c9a23c; border-radius: 6px; padding: 0.6rem 0.75rem; }
+    .repaso.mal { border-left-color: #b5514c; }
+    .repaso-cab { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; color: #b8a179; font-size: 0.85rem; }
+    .sello { font-family: "Planewalker", Georgia, serif; font-size: 1.05rem; padding: 0.05rem 0.55rem; border-radius: 4px; transform: rotate(-2deg); }
+    .sello-bien { color: #f3d78f; border: 1px solid #c9a23c; background: rgba(138, 106, 31, 0.3); }
+    .sello-mal { color: #f0b0aa; border: 1px solid #b5514c; background: rgba(122, 35, 32, 0.35); }
+    .quiz-cita { font-family: Georgia, serif; font-style: italic; font-size: 1rem; line-height: 1.35; color: #2a1408; white-space: pre-line; margin: 0.4rem 0.2rem 0.2rem; padding: 0.35rem 0.6rem; border-left: 3px solid #8a5a2b; background: rgba(138,90,43,0.08); }
+    .repaso-enunciado { margin: 0.35rem 0 0.25rem; }
+    .repaso-respuesta { margin: 0.1rem 0; font-size: 0.95rem; color: #d9c9a8; }
+    .repaso strong { font-family: "Planewalker", Georgia, serif; font-weight: normal; font-size: 1.08rem; color: var(--gold-bright); }
+    .quiz-aviso { text-align: center; padding: 2.5rem 1rem; }
+
+    /* Tarjeta del quiz en la pantalla principal */
+    .quiz-mini { display: flex; gap: 0.75rem; align-items: center; margin-bottom: 0.7rem; }
+    .quiz-mini img { width: 4.6rem; height: 3.4rem; object-fit: cover; border-radius: 4px; border: 2px solid #8a6a2e; flex: none; }
+    .quiz-mini strong { font-family: "Planewalker", Georgia, serif; font-weight: normal; font-size: 1.2rem; color: var(--gold-bright); }
+    .quiz-mini img.retrato-mini { width: 3.8rem; height: 3.8rem; }
+
+    /* Cronica del resultado y retrato de Shandalar */
+    .cronica { margin: 0.95rem 0 0.1rem; padding-top: 0.8rem; border-top: 1px solid rgba(90, 60, 20, 0.35); text-align: center; }
+    .cronica-titulo { font-family: "Planewalker", Georgia, serif; font-weight: normal; font-size: 1.15rem; color: #6b4a22; letter-spacing: 0.04em; margin: 0 0 0.35rem; }
+    .cronica-texto { font-style: italic; line-height: 1.45; margin: 0; color: #2a1408; }
+    .retrato { margin: 0 0.4rem 1.1rem; text-align: center; }
+    .retrato-marco { margin: 0 auto 0.5rem; max-width: 20rem; padding: 6px; border-radius: 4px; background: linear-gradient(135deg, #f3d78f, #7a5a26 35%, #e3c27c 55%, #5e4219); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6); }
+    .retrato-marco img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border: 2px solid #1a120b; background: #2a1b0b; }
+    .retrato-espera { padding: 0.9rem 1rem; border: 1px dashed rgba(217, 182, 111, 0.45); border-radius: 8px; color: #d9c9a8; }
+    .retrato-espera p { margin: 0.4rem 0 0; }
+    .retrato-estado { font-size: 0.9rem; color: #b8a179; margin: 0.35rem 0 0.2rem; }
+    .retrato .check { justify-content: center; text-align: left; color: #d9c9a8; margin-top: 0.7rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <!-- Sin token: hay que escanear el QR -->
+    <section id="p-sin-token" class="hidden">
+      <div class="card centro">
+        <div class="sigilo-grande">ON</div>
+        <h1 id="sin-token-titulo">Escanea tu QR</h1>
+        <p id="sin-token-texto">Para ver tu mesa, escanea con la cámara del móvil el QR que te dio el organizador al inscribirte.</p>
+        <p class="muted">Si ya lo escaneaste y has llegado aquí, pide al organizador que te muestre tu QR de nuevo.</p>
+      </div>
+    </section>
+
+    <!-- Carga inicial -->
+    <section id="p-cargando" class="centro">
+      <p class="muted">Consultando el oráculo…</p>
+    </section>
+
+    <!-- Pantalla principal -->
+    <section id="p-principal" class="hidden">
+      <div class="cabecera">
+        <span class="sigilo">ON</span>
+        <div class="titulo">
+          <h1 id="yo-nombre">-</h1>
+          <div class="muted" id="evento-nombre">-</div>
+        </div>
+      </div>
+
+      <nav id="menu-eventos" class="eventos hidden" aria-label="Mis eventos"></nav>
+
+      <div id="banda-offline" class="banda offline hidden"></div>
+      <div id="banda-tip" class="banda tip hidden"></div>
+      <div id="banda-borrador" class="banda offline hidden"></div>
+      <div id="aviso-notificaciones" class="card hidden"></div>
+      <script src="/evento-assets/notificaciones.js" defer></script>
+
+      <!-- Aviso de accion: el rival ha comunicado el resultado -->
+      <div id="alerta-confirmar" class="alerta hidden"></div>
+
+      <div class="card" id="card-ronda">
+        <div id="ronda-contenido"></div>
+      </div>
+
+      <div class="card" id="card-contador">
+        <h2>Contador de vidas</h2>
+        <p class="muted" style="margin-top:0">20 vidas cada uno. Toca la mitad izquierda para restar y la derecha para sumar; mantén pulsado para ir más rápido.</p>
+        <p class="muted" style="margin-top:0">Dentro, en las opciones, están las cartas de azar: Mana Clash, Bottle of Suleiman y las demás tiradas de moneda.</p>
+        <button type="button" class="primario" id="btn-contador">Abrir el contador</button>
+      </div>
+      <script src="/evento-assets/contador.js" defer></script>
+      <script src="/evento-assets/cartas-azar.js" defer></script>
+
+      <div class="card hidden" id="card-final">
+        <h2>Clasificación final</h2>
+        <div id="final-contenido"></div>
+      </div>
+
+      <div class="card hidden" id="card-resultado">
+        <h2>Resultado de la partida</h2>
+        <div id="resultado-contenido"></div>
+      </div>
+
+      <div class="card hidden" id="card-yo">
+        <h2>Tu torneo</h2>
+        <div class="stats" id="yo-stats"></div>
+      </div>
+
+      <div class="card hidden" id="card-historial">
+        <h2>Tus partidas</h2>
+        <div id="historial-contenido"></div>
+      </div>
+
+      <div class="card concurso hidden" id="card-concurso">
+        <h2>Concurso de mazo original</h2>
+        <div id="concurso-contenido"></div>
+        <input type="file" accept="image/*" id="concurso-fichero" class="hidden">
+      </div>
+
+      <div class="card hidden" id="card-quiz">
+        <h2>Los enigmas del sabio</h2>
+        <div id="quiz-resumen"></div>
+      </div>
+
+      <div class="card hidden" id="card-foto">
+        <h2>Tu foto para el photocall</h2>
+        <div id="foto-contenido"></div>
+        <input type="file" accept="image/*" id="foto-fichero" class="hidden">
+      </div>
+
+      <div class="card hidden" id="card-mazo">
+        <h2>Fotos de tu mazo</h2>
+        <div id="mazo-contenido"></div>
+        <input type="file" accept="image/*" id="mazo-fichero" class="hidden">
+      </div>
+
+      <!-- Avisos de ronda: siempre a la vista, para poder activarlos o
+           apagarlos cuando sea (la tarjeta de arriba solo sale una vez). -->
+      <div class="card hidden" id="ajuste-notificaciones"></div>
+
+      <div class="pie">
+        <span class="muted" id="actualizado">-</span>
+        <button class="secundario" id="btn-actualizar">Actualizar</button>
+      </div>
+      <div style="text-align:center; margin-top:1.2rem">
+        <button class="enlace" id="btn-salir">No soy yo · salir</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Quiz a pantalla completa: los enigmas del sabio -->
+  <section id="p-quiz" class="quiz hidden">
+    <div class="quiz-marco">
+      <div class="quiz-cabecera">
+        <button type="button" class="quiz-volver" id="quiz-volver">‹ Volver</button>
+        <div class="quiz-pips" id="quiz-pips" aria-hidden="true"></div>
+        <div class="quiz-reloj hidden" id="quiz-reloj-caja" aria-label="Tiempo"><span class="reloj-arena" aria-hidden="true"></span><span id="quiz-reloj">00:00</span></div>
+      </div>
+      <div id="quiz-contenido"></div>
+    </div>
+    <div id="quiz-mas" class="quiz-mas hidden" aria-hidden="true">▼ Hay más opciones abajo</div>
+  </section>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    var CLAVE_TOKEN = "oraculo_evento_token";
+    var CLAVE_CACHE = "oraculo_evento_cache";
+    var CLAVE_BORRADOR = "oraculo_evento_borrador";
+    var CLAVE_ELEGIDO = "oraculo_evento_elegido";
+    // Lo que elige el jugador en el menu dura unas horas; despues se vuelve a
+    // ensenar el evento que se este jugando (o el de su enlace).
+    var HORAS_ELECCION = 8;
+    // Durante este rato manda lo que el jugador toco; pasado, manda la ronda viva.
+    var MINUTOS_ELECCION_FIRME = 30;
+    var EN_JUEGO = ["en_curso", "top_cut"];
+
+    var $ = function (id) { return document.getElementById(id); };
+
+    var estado = {
+      token: null,
+      datos: null,
+      version: null,
+      desfase: 0,
+      temporizadorSondeo: null,
+      temporizadorReloj: null,
+      fallosSeguidos: 0,
+      ultimaOk: null,
+      eleccion: null,
+      enviando: false,
+      elegido: null,      // participante del evento que se mira (null = el del enlace)
+      eventos: null,      // menu: { eventos, sugerido }
+      historial: null,
+      versionHistorial: null
+    };
+
+    // ---------- Almacenamiento local (puede fallar en modo privado) ----------
+    function guardar(clave, valor) {
+      try { localStorage.setItem(clave, typeof valor === "string" ? valor : JSON.stringify(valor)); return true; }
+      catch (e) { return false; }
+    }
+    function leer(clave, json) {
+      try {
+        var v = localStorage.getItem(clave);
+        if (v == null) return null;
+        return json ? JSON.parse(v) : v;
+      } catch (e) { return null; }
+    }
+    function borrar(clave) { try { localStorage.removeItem(clave); } catch (e) {} }
+
+    // ---------- Token del QR ----------
+    // El QR abre /evento/#t=<token>. El fragmento nunca viaja al servidor; se
+    // guarda y se quita de la barra de direcciones para que no quede a la vista.
+    function obtenerToken() {
+      var coincide = /[#&]t=([A-Za-z0-9_-]{43}|[A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/.exec(location.hash || "");
+      if (coincide) {
+        var token = coincide[1];
+        var guardado = guardar(CLAVE_TOKEN, token);
+        try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+        if (!guardado) mostrarTip("Tu navegador no deja guardar datos (¿modo privado?). Si cierras esta pestaña tendrás que volver a escanear el QR.");
+        return token;
+      }
+      var previo = leer(CLAVE_TOKEN);
+      return previo && /^(?:[A-Za-z0-9_-]{22}|[A-Za-z0-9_-]{43})$/.test(previo) ? previo : null;
+    }
+
+    // ---------- Pantallas ----------
+    function mostrar(id) {
+      ["p-sin-token", "p-cargando", "p-principal"].forEach(function (p) { $(p).classList.toggle("hidden", p !== id); });
+    }
+
+    function mostrarSinToken(titulo, texto) {
+      if (titulo) $("sin-token-titulo").textContent = titulo;
+      if (texto) $("sin-token-texto").textContent = texto;
+      mostrar("p-sin-token");
+    }
+
+    function toast(texto) {
+      var t = $("toast");
+      t.textContent = texto;
+      t.classList.remove("hidden");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(function () { t.classList.add("hidden"); }, 4000);
+    }
+
+    function mostrarTip(texto) { $("banda-tip").textContent = texto; $("banda-tip").classList.remove("hidden"); }
+
+    // Los navegadores internos de otras apps a veces no conservan localStorage:
+    // se avisa para que abran el enlace en el navegador del movil.
+    (function () {
+      var ua = navigator.userAgent || "";
+      if (/FBAN|FBAV|Instagram|Line\/|; wv\)|Twitter|Snapchat/i.test(ua)) {
+        document.addEventListener("DOMContentLoaded", function () {
+          mostrarTip("Parece que lo has abierto desde otra app. Ábrelo en Chrome o Safari para no perder el acceso.");
+        });
+      }
+    })();
+
+    // ---------- Red ----------
+    // Con un mismo enlace el jugador ve todos sus eventos: la cabecera
+    // X-Participante dice cual esta mirando (el servidor comprueba que es el).
+    function cabeceras(extra) {
+      var c = { "Authorization": "Bearer " + estado.token };
+      if (estado.elegido) c["X-Participante"] = estado.elegido;
+      if (extra) for (var k in extra) c[k] = extra[k];
+      return c;
+    }
+
+    function pedir(ruta, opciones) {
+      opciones = opciones || {};
+      var controlador = typeof AbortController !== "undefined" ? new AbortController() : null;
+      var limite = setTimeout(function () { if (controlador) controlador.abort(); }, 9000);
+      var conCuerpo = opciones.cuerpo ? { "Content-Type": "application/json" } : null;
+      return fetch(ruta, {
+        method: opciones.metodo || "GET",
+        headers: cabeceras(conCuerpo),
+        body: opciones.cuerpo ? JSON.stringify(opciones.cuerpo) : undefined,
+        cache: "no-store",
+        signal: controlador ? controlador.signal : undefined
+      }).then(function (r) {
+        clearTimeout(limite);
+        return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, datos: d }; });
+      }, function (e) {
+        clearTimeout(limite);
+        return { ok: false, status: 0, datos: {}, red: true };
+      });
+    }
+
+    // ---------- Sondeo no agresivo ----------
+    // Una sola peticion por ciclo. El servidor sugiere el intervalo: 30 s en
+    // ronda, 10 s solo mientras esperas la confirmacion de tu rival, 60 s si no
+    // hay nada en juego. Con la pantalla apagada o la pestana oculta, no pide.
+    // Con el contador de vidas abierto (contador.js) se esta jugando: se
+    // pregunta cada 2 minutos y, al cerrarlo, al momento.
+    var SEGUNDOS_CON_CONTADOR = 120;
+    function programar(segundos) {
+      clearTimeout(estado.temporizadorSondeo);
+      if (document.hidden) return;
+      if (window.ContadorVidas && window.ContadorVidas.abierto) segundos = Math.max(segundos, SEGUNDOS_CON_CONTADOR);
+      estado.temporizadorSondeo = setTimeout(cargar, Math.max(5, segundos) * 1000);
+    }
+    document.addEventListener("contador:abierto", function () { programar(SEGUNDOS_CON_CONTADOR); });
+    document.addEventListener("contador:cerrado", function () { cargar(); });
+
+    function cargar() {
+      clearTimeout(estado.temporizadorSondeo);
+      return pedir("/api/evento/mi-estado").then(function (r) {
+        if (r.status === 401) {
+          borrar(CLAVE_TOKEN);
+          borrar(CLAVE_CACHE);
+          mostrarSinToken("Tu QR ya no es válido", "El organizador ha generado uno nuevo o se ha desactivado tu acceso. Pídele que te muestre tu QR otra vez.");
+          return;
+        }
+        if (!r.ok) {
+          estado.fallosSeguidos++;
+          mostrarDesconectado(r.red);
+          // Espera creciente ante fallos: 15, 30, 60 s.
+          programar(Math.min(60, 15 * Math.pow(2, estado.fallosSeguidos - 1)));
+          return;
+        }
+
+        estado.fallosSeguidos = 0;
+        estado.ultimaOk = Date.now();
+        $("banda-offline").classList.add("hidden");
+
+        // Si el servidor no acepto la eleccion (ya no es la misma persona), se olvida.
+        if (estado.elegido && r.datos.participante && r.datos.participante.id !== estado.elegido) {
+          estado.elegido = null;
+          borrar(CLAVE_ELEGIDO);
+        }
+        var anterior = estado.datos;
+        estado.datos = r.datos;
+        if (r.datos.servidor_ahora) estado.desfase = new Date(r.datos.servidor_ahora).getTime() - Date.now();
+        guardar(CLAVE_CACHE, { guardado: Date.now(), datos: r.datos });
+
+        avisarCambios(anterior, r.datos);
+        pintar();
+        programar(r.datos.sondeo_segundos || 30);
+      });
+    }
+
+    function mostrarDesconectado(esRed) {
+      var cache = leer(CLAVE_CACHE, true);
+      if (!estado.datos && cache && cache.datos) {
+        estado.datos = cache.datos;
+        pintar();
+      }
+      var desde = estado.ultimaOk || (cache && cache.guardado);
+      var hora = desde ? new Date(desde).toLocaleTimeString(window.Idioma ? Idioma.locale() : "es-ES", { hour: "2-digit", minute: "2-digit" }) : null;
+      var b = $("banda-offline");
+      b.textContent = (esRed ? "Sin conexión." : "El servidor no responde.") +
+        (hora ? " Lo que ves es de las " + hora + " y puede no estar al día." : " Reintentando…");
+      b.classList.remove("hidden");
+      if (estado.datos) mostrar("p-principal");
+    }
+
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && estado.token) cargar();
+    });
+    window.addEventListener("online", function () { if (estado.token) cargar(); });
+
+    // ---------- Avisos por cambios ----------
+    function vibrar(patron) { try { if (navigator.vibrate) navigator.vibrate(patron); } catch (e) {} }
+
+    function avisarCambios(antes, ahora) {
+      if (!antes) return;
+      var ra = antes.resultado ? antes.resultado.estado : null;
+      var rb = ahora.resultado ? ahora.resultado.estado : null;
+      var rondaAntes = antes.ronda ? antes.ronda.numero : null;
+      var rondaAhora = ahora.ronda ? ahora.ronda.numero : null;
+
+      if (rondaAhora && rondaAhora !== rondaAntes && ahora.emparejamiento) {
+        vibrar([180, 90, 180]);
+        var nombreRonda = tituloDeRonda(ahora.ronda, false);
+        toast(ahora.emparejamiento.bye ? nombreRonda + ": descansas." : nombreRonda + ": te toca la mesa " + ahora.emparejamiento.mesa + ".");
+      }
+      var estadoAntes = antes.evento ? antes.evento.estado : null;
+      var estadoAhora = ahora.evento ? ahora.evento.estado : null;
+      if (estadoAhora === "finalizado" && estadoAntes !== "finalizado") {
+        vibrar([180, 90, 180]);
+        toast("El torneo ha terminado. Mira la clasificación final.");
+      }
+      if (rb === "debes_confirmar" && ra !== "debes_confirmar") {
+        vibrar([250, 120, 250, 120, 250]);
+        parpadearTitulo("Confirma el resultado");
+      }
+      if (rb === "confirmado" && ra === "esperando_rival") {
+        vibrar(120);
+        toast("Tu rival ha confirmado el resultado.");
+      }
+      if (rb === "en_disputa" && ra !== "en_disputa") {
+        vibrar([250, 120, 250]);
+        toast("No hay acuerdo con el resultado: el organizador pasará por tu mesa.");
+      }
+    }
+
+    function parpadearTitulo(texto) {
+      var original = "Mi mesa · Oráculo del Norte";
+      var n = 0;
+      clearInterval(parpadearTitulo._i);
+      parpadearTitulo._i = setInterval(function () {
+        document.title = (n % 2 === 0) ? "(!) " + texto : original;
+        if (++n > 9) { clearInterval(parpadearTitulo._i); document.title = original; }
+      }, 900);
+    }
+
+    // ---------- Pintado ----------
+    function nombreDe(p) { return p ? (p.alias || p.nombre) : "-"; }
+
+    function pintar() {
+      var d = estado.datos;
+      if (!d) return;
+      mostrar("p-principal");
+
+      $("yo-nombre").textContent = d.participante ? nombreDe(d.participante) : "-";
+      $("evento-nombre").textContent = d.evento ? d.evento.nombre : "";
+
+      pintarRonda(d);
+      pintarContador(d);
+      pintarFinal(d);
+      pintarResultado(d);
+      pintarStats(d);
+      pintarMenuEventos();
+      if (d.version !== estado.versionHistorial) cargarHistorial(d.version);
+      if ("foto" in d) pintarFoto(d.foto, d.compartir_retrato);
+      if ("fotos_mazo" in d) pintarMazo(d);
+      if ("concurso" in d) pintarConcurso(d.concurso);
+      pintarTarjetaQuiz(d);
+      pintarBorrador();
+      actualizarMarcaDeTiempo();
+    }
+
+    // Nombres de la mesa para el contador de vidas (contador.js). Cada ronda
+    // empieza a 20 vidas.
+    function pintarContador(d) {
+      if (!window.ContadorVidas) return;
+      var emp = d.emparejamiento;
+      window.ContadorVidas.datos({
+        yo: d.participante ? nombreDe(d.participante) : null,
+        rival: emp && !emp.bye && emp.rival ? nombreDe(emp.rival) : null,
+        clave: (d.evento ? d.evento.id : "") + ":" + (d.ronda ? d.ronda.numero : "-")
+      });
+    }
+
+    // ---------- Foto para el photocall ----------
+    // Opcional y con consentimiento expreso. La foto se reescala en el movil y se
+    // reexporta como JPEG por canvas, lo que le quita los metadatos (ubicacion,
+    // modelo del movil) antes de enviarla.
+    var fotoPintada = null; // lo que se pinto, para no repintar en cada sondeo
+    var urlFoto = null;
+    var fotoCompartir = null; // al subir la primera foto: si acepto compartir su retrato
+    var TEXTOS_FOTO = {
+      pendiente_validacion: "Recibida. La revisaremos antes del photocall.",
+      valida: "Lista para el photocall.",
+      rechazada: "Esta no nos sirve: haz otra con la cara bien visible y sin nadie más."
+    };
+
+    function pintarFoto(estadoFoto, compartir) {
+      $("card-foto").classList.remove("hidden");
+      var clave = (estadoFoto || "sin") + "|" + (compartir ? 1 : 0);
+      if (fotoPintada === clave) return;
+      fotoPintada = clave;
+      var c = $("foto-contenido");
+
+      if (!estadoFoto) {
+        c.innerHTML =
+          '<p class="muted" style="margin-top:0">Opcional. Con ella te reconoceremos en las fotos del photocall y el pintor de la corte hará tu retrato de Shandalar con inteligencia artificial, como la criatura que te toque en el quiz. Nunca sirve para entrar ni para nada más.</p>' +
+          '<label class="check"><input type="checkbox" id="foto-consiento"> <span>Acepto que se use mi foto para el photocall y para crear mi retrato con IA</span></label>' +
+          '<label class="check"><input type="checkbox" id="foto-compartir"> <span>Y que mi retrato se publique en el grupo de WhatsApp del evento (opcional)</span></label>' +
+          '<div class="pila"><button class="primario" id="foto-camara">Hacerme una foto</button>' +
+          '<button class="secundario" id="foto-galeria">Elegir una de la galería</button></div>';
+        [["foto-camara", true], ["foto-galeria", false]].forEach(function (b) {
+          $(b[0]).addEventListener("click", function () {
+            if (!$("foto-consiento").checked) { toast("Marca primero que aceptas que se use tu foto."); return; }
+            fotoCompartir = $("foto-compartir").checked;
+            elegirFoto(b[1]);
+          });
+        });
+        return;
+      }
+
+      c.innerHTML =
+        '<img class="foto-mia" id="foto-mia" alt="Tu foto">' +
+        '<p style="text-align:center; margin:0 0 0.7rem" id="foto-texto"></p>' +
+        '<label class="check"><input type="checkbox" id="foto-compartir"> <span>Publicar mi retrato de Shandalar en el grupo de WhatsApp del evento</span></label>' +
+        '<div class="pila"><button class="secundario" id="foto-camara">Hacerme otra foto</button>' +
+        '<button class="secundario" id="foto-galeria">Elegir otra de la galería</button>' +
+        '<button class="peligro" id="foto-borrar">Borrar mi foto</button></div>';
+      $("foto-texto").textContent = TEXTOS_FOTO[estadoFoto] || "";
+      $("foto-compartir").checked = Boolean(compartir);
+      $("foto-compartir").addEventListener("change", function () {
+        var casilla = $("foto-compartir");
+        casilla.disabled = true;
+        pedir("/api/evento/mi-retrato", { metodo: "POST", cuerpo: { compartir: casilla.checked } }).then(function (r) {
+          casilla.disabled = false;
+          if (!r.ok) { casilla.checked = !casilla.checked; toast(r.datos.error || "No se pudo guardar"); return; }
+          toast(casilla.checked ? "Tu retrato se publicará en el grupo cuando esté listo." : "Tu retrato no se publicará. Lo que ya se envió no se puede borrar del grupo.");
+          fotoPintada = (estadoFoto || "sin") + "|" + (casilla.checked ? 1 : 0);
+        });
+      });
+      fotoCompartir = null;
+      $("foto-camara").addEventListener("click", function () { elegirFoto(true); });
+      $("foto-galeria").addEventListener("click", function () { elegirFoto(false); });
+      $("foto-borrar").addEventListener("click", borrarFoto);
+      cargarMiFoto();
+    }
+
+    // "capture" abre directamente la camara frontal; sin el, el movil deja
+    // elegir una foto de la galeria o un archivo.
+    function elegirFoto(conCamara) {
+      var input = $("foto-fichero");
+      if (conCamara) input.setAttribute("capture", "user");
+      else input.removeAttribute("capture");
+      input.value = "";
+      input.click();
+    }
+
+    function cargarMiFoto() {
+      fetch("/api/evento/mi-foto", { headers: cabeceras(), cache: "no-store" })
+        .then(function (r) { return r.ok ? r.blob() : null; })
+        .then(function (blob) {
+          if (!blob || !$("foto-mia")) return;
+          if (urlFoto) URL.revokeObjectURL(urlFoto);
+          urlFoto = URL.createObjectURL(blob);
+          $("foto-mia").src = urlFoto;
+        }, function () {});
+    }
+
+    $("foto-fichero").addEventListener("change", function () {
+      var fichero = $("foto-fichero").files && $("foto-fichero").files[0];
+      if (!fichero) return;
+      toast("Subiendo tu foto…");
+      prepararFoto(fichero).then(function (blob) {
+        // "compartir" solo va con la primera foto: al cambiarla no se pregunta otra vez.
+        var ruta = "/api/evento/mi-foto?consiento=1" + (fotoCompartir === null ? "" : "&compartir=" + (fotoCompartir ? 1 : 0));
+        return fetch(ruta, {
+          method: "POST",
+          headers: cabeceras({ "Content-Type": "image/jpeg" }),
+          body: blob
+        }).then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) {
+            if (!r.ok) throw new Error(d.error || "No se pudo subir la foto");
+          });
+        });
+      }).then(function () {
+        toast("Foto guardada. ¡Gracias!");
+        fotoPintada = null;
+        cargar();
+      }, function (e) {
+        toast(e.message || "No se pudo subir la foto");
+      });
+    });
+
+    function borrarFoto() {
+      if (!confirm("Se borrarán tu foto y tu retrato de Shandalar, y dejarán de usarse. Lo que ya se haya publicado en el grupo no se puede borrar desde aquí. ¿Seguir?")) return;
+      pedir("/api/evento/mi-foto", { metodo: "DELETE" }).then(function (r) {
+        if (!r.ok) { toast(r.datos.error || "No se pudo borrar la foto"); return; }
+        toast("Foto borrada.");
+        fotoPintada = null;
+        cargar();
+      });
+    }
+
+    // Reescala a 1280 px como maximo y la reexporta como JPEG: aplica la
+    // orientacion de la camara y elimina los metadatos EXIF.
+    function prepararFoto(fichero) {
+      return new Promise(function (ok, ko) {
+        if (!/^image\//.test(fichero.type || "image/")) { ko(new Error("Eso no es una imagen")); return; }
+        var url = URL.createObjectURL(fichero);
+        var img = new Image();
+        img.onload = function () {
+          var escala = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+          var ancho = Math.round(img.naturalWidth * escala);
+          var alto = Math.round(img.naturalHeight * escala);
+          URL.revokeObjectURL(url);
+          if (ancho < 240 || alto < 240) { ko(new Error("La foto es demasiado pequeña")); return; }
+          var lienzo = document.createElement("canvas");
+          lienzo.width = ancho;
+          lienzo.height = alto;
+          lienzo.getContext("2d").drawImage(img, 0, 0, ancho, alto);
+          lienzo.toBlob(function (blob) {
+            if (!blob) { ko(new Error("No se pudo procesar la foto")); return; }
+            ok(blob);
+          }, "image/jpeg", 0.86);
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); ko(new Error("No se pudo leer la foto")); };
+        img.src = url;
+      });
+    }
+
+    // ---------- Fotos del mazo ----------
+    // Opcionales. Al terminar el evento la organizacion las pasa a la galeria de
+    // la web del club con el nombre (o alias) del jugador en el pie. Pasan por
+    // prepararFoto, igual que la del photocall: sin EXIF y reescaladas.
+    var mazoPintado = null; // lo que se pinto, para no repintar en cada sondeo
+    var urlsMazo = {};      // miniaturas ya descargadas, por id de foto
+    var TEXTOS_MAZO = {
+      pendiente: "Pasará a la galería al terminar el evento",
+      oculta: "La organización no la publicará",
+      publicada: "Ya está en la galería de la web"
+    };
+
+    function pintarMazo(d) {
+      var fotos = d.fotos_mazo || [];
+      var maximo = d.max_fotos_mazo || 4;
+      var terminado = d.evento && d.evento.estado === "archivado";
+      $("card-mazo").classList.remove("hidden");
+      var clave = fotos.map(function (f) { return f.id + ":" + f.estado; }).join(",") + "|" + (terminado ? 1 : 0);
+      if (mazoPintado === clave) return;
+      mazoPintado = clave;
+
+      var c = $("mazo-contenido");
+      c.textContent = "";
+      var intro = el("p", "muted", "Sube hasta " + maximo + " fotos de tu mazo. Cuando termine el evento las publicaremos en la galería de la web del club, con tu nombre en el pie (o tu alias, si tienes).");
+      intro.style.marginTop = "0";
+      c.appendChild(intro);
+
+      if (fotos.length) {
+        var rejilla = el("div", "mazos");
+        fotos.forEach(function (f) {
+          var caja = el("div", "mazo");
+          var img = document.createElement("img");
+          img.alt = f.pie ? "Mazo: " + f.pie : "Foto de tu mazo";
+          caja.appendChild(img);
+          if (f.pie) caja.appendChild(el("strong", null, f.pie));
+          caja.appendChild(el("span", "muted", TEXTOS_MAZO[f.estado] || ""));
+          if (f.estado !== "publicada") {
+            var quitar = el("button", "enlace", "Borrar");
+            quitar.type = "button";
+            quitar.addEventListener("click", function () { borrarFotoMazo(f.id); });
+            caja.appendChild(quitar);
+          }
+          rejilla.appendChild(caja);
+          miniaturaMazo(f.id).then(function (url) { if (url) img.src = url; });
+        });
+        c.appendChild(rejilla);
+      }
+
+      if (terminado) return;
+      if (fotos.length >= maximo) {
+        c.appendChild(el("p", "muted", "Ya tienes " + maximo + " fotos. Borra alguna si quieres cambiarla."));
+        return;
+      }
+      var pie = document.createElement("input");
+      pie.className = "campo-pie";
+      pie.id = "mazo-pie";
+      pie.maxLength = 80;
+      pie.placeholder = "Nombre del mazo (opcional)";
+      c.appendChild(pie);
+      var acepto = el("label", "check");
+      acepto.innerHTML = '<input type="checkbox" id="mazo-consiento"> <span>Acepto que esta foto se publique en la galería de la web del club</span>';
+      c.appendChild(acepto);
+      var botones = el("div", "pila");
+      [["Hacer una foto", "primario", true], ["Elegir de la galería", "secundario", false]].forEach(function (b) {
+        var boton = el("button", b[1], b[0]);
+        boton.type = "button";
+        boton.addEventListener("click", function () {
+          if (!$("mazo-consiento").checked) { toast("Marca primero que aceptas que se publique."); return; }
+          var input = $("mazo-fichero");
+          // La camara trasera: es para fotografiar las cartas, no a uno mismo.
+          if (b[2]) input.setAttribute("capture", "environment");
+          else input.removeAttribute("capture");
+          input.value = "";
+          input.click();
+        });
+        botones.appendChild(boton);
+      });
+      c.appendChild(botones);
+    }
+
+    function miniaturaMazo(id) {
+      if (urlsMazo[id]) return Promise.resolve(urlsMazo[id]);
+      return fetch("/api/evento/mis-mazos/" + encodeURIComponent(id), { headers: cabeceras(), cache: "no-store" })
+        .then(function (r) { return r.ok ? r.blob() : null; })
+        .then(function (blob) {
+          if (!blob) return null;
+          urlsMazo[id] = URL.createObjectURL(blob);
+          return urlsMazo[id];
+        }, function () { return null; });
+    }
+
+    $("mazo-fichero").addEventListener("change", function () {
+      var fichero = $("mazo-fichero").files && $("mazo-fichero").files[0];
+      if (!fichero) return;
+      var pie = $("mazo-pie") ? $("mazo-pie").value.trim() : "";
+      toast("Subiendo la foto de tu mazo…");
+      prepararFoto(fichero).then(function (blob) {
+        return fetch("/api/evento/mis-mazos?consiento=1&pie=" + encodeURIComponent(pie), {
+          method: "POST",
+          headers: cabeceras({ "Content-Type": "image/jpeg" }),
+          body: blob
+        }).then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) {
+            if (!r.ok) throw new Error(d.error || "No se pudo subir la foto");
+          });
+        });
+      }).then(function () {
+        toast("Foto de tu mazo guardada.");
+        mazoPintado = null;
+        cargar();
+      }, function (e) {
+        toast(e.message || "No se pudo subir la foto");
+      });
+    });
+
+    function borrarFotoMazo(id) {
+      if (!confirm("¿Borrar esta foto de tu mazo?")) return;
+      pedir("/api/evento/mis-mazos/" + encodeURIComponent(id), { metodo: "DELETE" }).then(function (r) {
+        if (!r.ok) { toast(r.datos.error || "No se pudo borrar la foto"); return; }
+        if (urlsMazo[id]) { URL.revokeObjectURL(urlsMazo[id]); delete urlsMazo[id]; }
+        toast("Foto borrada.");
+        mazoPintado = null;
+        cargar();
+      });
+    }
+
+    // ---------- Concurso de mazo original ----------
+    // Solo si la organizacion lo ha activado para este evento. Las fotos son
+    // privadas: solo las ve la organizacion, que vota el mazo mas original.
+    // Hasta la fecha limite el jugador puede apuntarse, cambiar el nombre del
+    // mazo y subir o borrar fotos; despues, el servidor no admite cambios.
+    var concursoPintado = null; // lo que se pinto, para no repintar en cada sondeo
+    var urlsConcurso = {};      // miniaturas ya descargadas, por id de foto
+    var relojConcurso = null;
+
+    function pintarConcurso(cc) {
+      var card = $("card-concurso");
+      if (!cc) { card.classList.add("hidden"); clearInterval(relojConcurso); concursoPintado = null; return; }
+      card.classList.remove("hidden");
+      var abierto = cc.abierto && !(cc.limite && msHastaLimite(cc.limite) <= 0);
+      var clave = [cc.limite, abierto, cc.inscrito, cc.nombre_mazo, cc.fotos.map(function (f) { return f.id; }).join(",")].join("|");
+      if (concursoPintado === clave) return;
+      concursoPintado = clave;
+
+      var c = $("concurso-contenido");
+      c.textContent = "";
+      var intro = el("p", "muted", "¿Tu mazo es el más original? Apúntate y sube fotos de tu mazo. Solo las verá la organización, que votará el mazo más original.");
+      intro.style.marginTop = "0";
+      c.appendChild(intro);
+
+      clearInterval(relojConcurso);
+      if (cc.limite) {
+        c.appendChild(el("p", null, (abierto ? "Plazo para subir tu mazo: hasta el " : "El plazo terminó el ") + fechaLimite(cc.limite) + "."));
+        if (abierto) {
+          var reloj = el("div", "cuenta-atras");
+          var celdas = ["días", "horas", "min", "seg"].map(function (u) {
+            var caja = el("div");
+            var num = el("strong", null, "-");
+            caja.appendChild(num);
+            caja.appendChild(el("span", "muted", u));
+            reloj.appendChild(caja);
+            return num;
+          });
+          c.appendChild(reloj);
+          var tic = function () {
+            var ms = msHastaLimite(cc.limite);
+            if (ms <= 0) {
+              clearInterval(relojConcurso);
+              concursoPintado = null;
+              pintarConcurso(Object.assign({}, cc, { abierto: false }));
+              return;
+            }
+            var s = Math.floor(ms / 1000);
+            [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60].forEach(function (v, i) {
+              celdas[i].textContent = i === 0 ? String(v) : (v < 10 ? "0" : "") + v;
+            });
+          };
+          tic();
+          relojConcurso = setInterval(tic, 1000);
+        }
+      }
+
+      if (!cc.inscrito) {
+        if (!abierto) { c.appendChild(el("p", "muted", "No te apuntaste al concurso.")); return; }
+        var nombre = document.createElement("input");
+        nombre.className = "campo-pie";
+        nombre.maxLength = 80;
+        nombre.placeholder = "Nombre de tu mazo (opcional)";
+        c.appendChild(nombre);
+        var apuntar = el("button", "primario", "Me apunto al concurso");
+        apuntar.type = "button";
+        apuntar.style.marginTop = "0.6rem";
+        apuntar.addEventListener("click", function () {
+          apuntar.disabled = true;
+          accionConcurso({ accion: "apuntarme", nombre_mazo: nombre.value.trim() }, "¡Apuntado! Ahora sube las fotos de tu mazo.");
+        });
+        c.appendChild(apuntar);
+        return;
+      }
+
+      c.appendChild(el("p", null, "Estás apuntado" + (cc.nombre_mazo ? " con «" + cc.nombre_mazo + "»" : "") + "."));
+      if (cc.fotos.length) {
+        var rejilla = el("div", "mazos");
+        cc.fotos.forEach(function (f) {
+          var caja = el("div", "mazo");
+          var img = document.createElement("img");
+          img.alt = "Foto de tu mazo para el concurso";
+          caja.appendChild(img);
+          if (abierto) {
+            var quitar = el("button", "enlace", "Borrar");
+            quitar.type = "button";
+            quitar.addEventListener("click", function () { borrarFotoConcurso(f.id); });
+            caja.appendChild(quitar);
+          }
+          rejilla.appendChild(caja);
+          miniaturaConcurso(f.id).then(function (url) { if (url) img.src = url; });
+        });
+        c.appendChild(rejilla);
+      } else {
+        c.appendChild(el("p", "muted", abierto ? "Todavía no has subido ninguna foto: sin fotos la organización no podrá ver tu mazo." : "No subiste ninguna foto."));
+      }
+      if (!abierto) return;
+
+      if (cc.fotos.length < cc.maximo) {
+        c.appendChild(el("p", "muted", "Puedes subir hasta " + cc.maximo + " fotos. Que se vean bien las cartas."));
+        var botones = el("div", "pila");
+        [["Hacer una foto", "primario", true], ["Elegir de la galería", "secundario", false]].forEach(function (b) {
+          var boton = el("button", b[1], b[0]);
+          boton.type = "button";
+          boton.addEventListener("click", function () {
+            var input = $("concurso-fichero");
+            // La camara trasera: es para fotografiar las cartas.
+            if (b[2]) input.setAttribute("capture", "environment");
+            else input.removeAttribute("capture");
+            input.value = "";
+            input.click();
+          });
+          botones.appendChild(boton);
+        });
+        c.appendChild(botones);
+      } else {
+        c.appendChild(el("p", "muted", "Ya tienes " + cc.maximo + " fotos. Borra alguna si quieres cambiarla."));
+      }
+
+      var otras = el("div", "pila");
+      otras.style.marginTop = "0.8rem";
+      var renombrar = el("button", "enlace", "Cambiar el nombre del mazo");
+      renombrar.type = "button";
+      renombrar.addEventListener("click", function () {
+        var nuevo = prompt("Nombre de tu mazo:", cc.nombre_mazo || "");
+        if (nuevo === null) return;
+        accionConcurso({ accion: "apuntarme", nombre_mazo: nuevo.trim() }, "Nombre guardado.");
+      });
+      otras.appendChild(renombrar);
+      var salir = el("button", "enlace", "Retirarme del concurso");
+      salir.type = "button";
+      salir.addEventListener("click", function () {
+        if (!confirm("¿Retirarte del concurso? Se borrarán las fotos que hayas subido.")) return;
+        accionConcurso({ accion: "retirarme" }, "Te has retirado del concurso.");
+      });
+      otras.appendChild(salir);
+      c.appendChild(otras);
+    }
+
+    function msHastaLimite(limite) {
+      return new Date(limite).getTime() - (Date.now() + (estado.desfase || 0));
+    }
+
+    function fechaLimite(limite) {
+      try {
+        return new Date(limite).toLocaleString(window.Idioma ? Idioma.locale() : "es-ES", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" });
+      } catch (e) {
+        return new Date(limite).toLocaleString();
+      }
+    }
+
+    function accionConcurso(cuerpo, ok) {
+      pedir("/api/evento/mi-concurso", { metodo: "POST", cuerpo: cuerpo }).then(function (r) {
+        concursoPintado = null;
+        if (!r.ok) { toast(r.red ? "Sin conexión. Vuelve a intentarlo." : (r.datos.error || "No se ha podido guardar")); cargar(); return; }
+        toast(ok);
+        if (estado.datos) estado.datos.concurso = r.datos.concurso;
+        pintarConcurso(r.datos.concurso);
+      });
+    }
+
+    function miniaturaConcurso(id) {
+      if (urlsConcurso[id]) return Promise.resolve(urlsConcurso[id]);
+      return fetch("/api/evento/mi-concurso/" + encodeURIComponent(id), { headers: cabeceras(), cache: "no-store" })
+        .then(function (r) { return r.ok ? r.blob() : null; })
+        .then(function (blob) {
+          if (!blob) return null;
+          urlsConcurso[id] = URL.createObjectURL(blob);
+          return urlsConcurso[id];
+        }, function () { return null; });
+    }
+
+    $("concurso-fichero").addEventListener("change", function () {
+      var fichero = $("concurso-fichero").files && $("concurso-fichero").files[0];
+      if (!fichero) return;
+      toast("Subiendo la foto de tu mazo…");
+      prepararFoto(fichero).then(function (blob) {
+        return fetch("/api/evento/mi-concurso", {
+          method: "POST",
+          headers: cabeceras({ "Content-Type": "image/jpeg" }),
+          body: blob
+        }).then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) {
+            if (!r.ok) throw new Error(d.error || "No se pudo subir la foto");
+            return d;
+          });
+        });
+      }).then(function (d) {
+        toast("Foto guardada para el concurso.");
+        concursoPintado = null;
+        if (estado.datos) estado.datos.concurso = d.concurso;
+        pintarConcurso(d.concurso);
+      }, function (e) {
+        toast(e.message || "No se pudo subir la foto");
+      });
+    });
+
+    function borrarFotoConcurso(id) {
+      if (!confirm("¿Borrar esta foto del concurso?")) return;
+      pedir("/api/evento/mi-concurso/" + encodeURIComponent(id), { metodo: "DELETE" }).then(function (r) {
+        if (!r.ok) { toast(r.datos.error || "No se pudo borrar la foto"); return; }
+        if (urlsConcurso[id]) { URL.revokeObjectURL(urlsConcurso[id]); delete urlsConcurso[id]; }
+        toast("Foto borrada.");
+        concursoPintado = null;
+        cargar();
+      });
+    }
+
+    function pintarRonda(d) {
+      var c = $("ronda-contenido");
+      c.textContent = "";
+
+      if (!d.ronda) {
+        var p = document.createElement("p");
+        p.textContent = d.mensaje || "Todavía no hay ninguna ronda en juego.";
+        c.appendChild(p);
+        var terminado = d.evento && (d.evento.estado === "finalizado" || d.evento.estado === "archivado");
+        if (!terminado) {
+          var s = document.createElement("p");
+          s.className = "muted";
+          s.textContent = "Cuando el organizador publique la ronda, aparecerá aquí tu mesa.";
+          c.appendChild(s);
+        }
+        pararReloj();
+        return;
+      }
+
+      var cab = document.createElement("div");
+      cab.className = "ronda-cab";
+      var titulo = document.createElement("h2");
+      titulo.style.margin = "0";
+      titulo.textContent = tituloDeRonda(d.ronda, true);
+      var est = document.createElement("span");
+      est.className = "muted";
+      est.textContent = etiquetaEstadoRonda(d.ronda.estado);
+      cab.appendChild(titulo);
+      cab.appendChild(est);
+      c.appendChild(cab);
+
+      var fila = document.createElement("div");
+      fila.className = "fila";
+      fila.style.marginTop = "0.6rem";
+
+      var izq = document.createElement("div");
+      if (d.emparejamiento && d.emparejamiento.bye) {
+        var bye = document.createElement("div");
+        bye.className = "mesa-num";
+        bye.style.fontSize = "2.2rem";
+        bye.textContent = "Bye";
+        izq.appendChild(bye);
+      } else if (d.emparejamiento) {
+        var etq = document.createElement("div");
+        etq.className = "mesa-etq";
+        etq.textContent = "Mesa";
+        var num = document.createElement("div");
+        num.className = "mesa-num";
+        num.textContent = d.emparejamiento.mesa;
+        izq.appendChild(etq);
+        izq.appendChild(num);
+      }
+
+      var der = document.createElement("div");
+      var reloj = document.createElement("div");
+      reloj.className = "reloj";
+      reloj.id = "reloj";
+      reloj.textContent = "--:--";
+      var relojEst = document.createElement("div");
+      relojEst.className = "muted";
+      relojEst.style.textAlign = "right";
+      relojEst.id = "reloj-estado";
+      der.appendChild(reloj);
+      der.appendChild(relojEst);
+
+      fila.appendChild(izq);
+      fila.appendChild(der);
+      c.appendChild(fila);
+
+      if (d.emparejamiento && !d.emparejamiento.bye && d.emparejamiento.rival) {
+        var rival = document.createElement("div");
+        rival.className = "rival";
+        rival.appendChild(document.createTextNode("contra "));
+        var fuerte = document.createElement("strong");
+        fuerte.textContent = nombreDe(d.emparejamiento.rival);
+        rival.appendChild(fuerte);
+        if (d.emparejamiento.rival.puntos != null) {
+          var pts = document.createElement("span");
+          pts.className = "muted";
+          pts.textContent = " · " + d.emparejamiento.rival.puntos + " pts";
+          rival.appendChild(pts);
+        }
+        c.appendChild(rival);
+      } else if (d.emparejamiento && d.emparejamiento.bye) {
+        var desc = document.createElement("p");
+        desc.style.marginBottom = "0";
+        desc.textContent = "Descansas esta ronda: se te anota victoria 2-0 y 3 puntos.";
+        c.appendChild(desc);
+      } else if (!d.emparejamiento) {
+        var sin = document.createElement("p");
+        sin.textContent = d.mensaje || "No estás emparejado en esta ronda.";
+        c.appendChild(sin);
+      }
+
+      // Partida amistosa: la de quien se ha quedado sin rival (porque el suyo
+      // no ha podido venir, o porque le ha tocado el bye). No cuenta.
+      if (d.amistoso && d.amistoso.rival) {
+        var am = document.createElement("div");
+        am.className = "aviso";
+        am.style.marginTop = "0.8rem";
+        var t = document.createElement("strong");
+        t.textContent = "Mesa A" + d.amistoso.mesa + ": partida amistosa con " + d.amistoso.rival + ".";
+        am.appendChild(t);
+        var p2 = document.createElement("div");
+        p2.className = "muted";
+        p2.textContent = "Mientras los demás juegan la ronda. No cuenta para la clasificación.";
+        am.appendChild(p2);
+        c.appendChild(am);
+      } else if (d.amistoso) {
+        var esp = document.createElement("div");
+        esp.className = "aviso";
+        esp.style.marginTop = "0.8rem";
+        esp.textContent = "Te estamos buscando una partida amistosa con alguien que también se haya quedado sin rival.";
+        c.appendChild(esp);
+      }
+
+      arrancarReloj(d.reloj);
+    }
+
+    // "Ronda 2 de 3" en el suizo; "Semifinales" o "Final" en el corte.
+    function tituloDeRonda(ronda, conTotal) {
+      if (!ronda) return "";
+      if (ronda.fase && ronda.fase !== "suizo") return ronda.titulo || ronda.fase;
+      return "Ronda " + ronda.numero + (conTotal && ronda.total_suizas ? " de " + ronda.total_suizas : "");
+    }
+
+    // ---------- Clasificacion final ----------
+    var PUESTOS = { final: "finalista", semifinales: "semifinalista", cuartos: "cuartofinalista" };
+
+    function pintarFinal(d) {
+      var card = $("card-final");
+      var filas = d.clasificacion_final;
+      if (!filas || filas.length === 0) { card.classList.add("hidden"); return; }
+      card.classList.remove("hidden");
+      var c = $("final-contenido");
+      c.textContent = "";
+
+      var mia = filas.filter(function (f) { return f.soy_yo; })[0];
+      var campeon = filas.filter(function (f) { return f.fase === "campeon"; })[0];
+      if (campeon) {
+        var g = document.createElement("p");
+        g.className = "ganador";
+        g.textContent = mia && mia.fase === "campeon" ? "¡Has ganado el torneo!" : "Gana el torneo: " + nombreDe(campeon);
+        c.appendChild(g);
+      }
+      if (mia && mia.fase !== "campeon") {
+        var yo = document.createElement("p");
+        yo.style.textAlign = "center";
+        yo.style.margin = "0 0 0.6rem";
+        yo.textContent = "Has quedado en el puesto " + mia.posicion + " de " + filas.length + ".";
+        c.appendChild(yo);
+      }
+
+      var tabla = document.createElement("table");
+      tabla.className = "tabla-final";
+      var cuerpo = document.createElement("tbody");
+      filas.forEach(function (f) {
+        var tr = document.createElement("tr");
+        if (f.soy_yo) tr.className = "yo";
+        var pos = document.createElement("td");
+        pos.className = "pos";
+        pos.textContent = f.posicion + ".";
+        var nom = document.createElement("td");
+        nom.textContent = nombreDe(f) + (f.soy_yo ? " (tú)" : "");
+        var det = document.createElement("td");
+        det.className = "det";
+        det.textContent = f.fase === "campeon" ? "gana el torneo" : (PUESTOS[f.fase] || f.puntos + " pts");
+        tr.appendChild(pos);
+        tr.appendChild(nom);
+        tr.appendChild(det);
+        cuerpo.appendChild(tr);
+      });
+      tabla.appendChild(cuerpo);
+      c.appendChild(tabla);
+    }
+
+    function etiquetaEstadoRonda(e) {
+      return {
+        publicada: "a punto de empezar",
+        en_curso: "en juego",
+        pausada: "en pausa",
+        esperando_resultados: "cerrando"
+      }[e] || e;
+    }
+
+    // ---------- Reloj sincronizado con el servidor ----------
+    function pararReloj() { clearInterval(estado.temporizadorReloj); }
+
+    function arrancarReloj(r) {
+      pararReloj();
+      if (!r) return;
+      var pintarlo = function () {
+        var el = $("reloj");
+        var etq = $("reloj-estado");
+        if (!el) return;
+        var seg = r.segundos_restantes;
+        if (r.en_marcha) {
+          var transcurrido = Math.floor((Date.now() + estado.desfase - new Date(r.servidor_ahora).getTime()) / 1000);
+          seg = r.segundos_restantes - transcurrido;
+        }
+        var neg = seg < 0;
+        var abs = Math.abs(seg);
+        el.textContent = (neg ? "-" : "") + String(Math.floor(abs / 60)).padStart(2, "0") + ":" + String(abs % 60).padStart(2, "0");
+        el.className = "reloj" + (neg ? " agotado" : "");
+        if (etq) etq.textContent = neg ? "tiempo: turnos extra" : (r.en_marcha ? "restante" : (r.estado === "pausada" ? "en pausa" : "sin empezar"));
+      };
+      pintarlo();
+      if (r.en_marcha) estado.temporizadorReloj = setInterval(pintarlo, 1000);
+    }
+
+    // ---------- Resultado ----------
+    // Los ocho resultados que admite el torneo, en primera persona.
+    var OPCIONES = [
+      { m: 2, r: 0, t: "Gano", c: "gano" },
+      { m: 2, r: 1, t: "Gano", c: "gano" },
+      { m: 1, r: 0, t: "Gano por tiempo", c: "gano" },
+      { m: 1, r: 1, t: "Empate", c: "empato" },
+      { m: 0, r: 0, t: "Empate", c: "empato" },
+      { m: 0, r: 1, t: "Pierdo por tiempo", c: "pierdo" },
+      { m: 1, r: 2, t: "Pierdo", c: "pierdo" },
+      { m: 0, r: 2, t: "Pierdo", c: "pierdo" }
+    ];
+
+    function pintarResultado(d) {
+      var card = $("card-resultado");
+      var c = $("resultado-contenido");
+      var alerta = $("alerta-confirmar");
+      alerta.classList.add("hidden");
+      c.textContent = "";
+
+      var res = d.resultado;
+      var emp = d.emparejamiento;
+      // Si el rival envia el resultado mientras este jugador aun esta eligiendo,
+      // su eleccion a medias ya no vale: manda lo que diga el servidor.
+      if (!res || res.estado !== "pendiente") estado.eleccion = null;
+      if (!d.ronda || !emp || emp.bye || !res) { card.classList.add("hidden"); return; }
+      card.classList.remove("hidden");
+
+      var rival = nombreDe(emp.rival);
+
+      if (res.estado === "pendiente") {
+        if (estado.eleccion) return pintarConfirmacionEnvio(c, estado.eleccion, rival);
+        var intro = document.createElement("p");
+        intro.style.marginTop = "0";
+        intro.textContent = "Cuando terminéis, marca el resultado. Tus juegos van primero.";
+        c.appendChild(intro);
+        var rejilla = document.createElement("div");
+        rejilla.className = "rejilla";
+        // En el corte no hay empates: tiene que salir un ganador.
+        var enCorte = d.ronda.fase && d.ronda.fase !== "suizo";
+        OPCIONES.filter(function (o) { return !enCorte || o.c !== "empato"; }).forEach(function (o) {
+          var b = document.createElement("button");
+          b.className = o.c;
+          var n = document.createElement("b");
+          n.textContent = o.m + " - " + o.r;
+          var s = document.createElement("span");
+          s.textContent = o.t;
+          b.appendChild(n);
+          b.appendChild(s);
+          b.addEventListener("click", function () { estado.eleccion = o; pintar(); });
+          rejilla.appendChild(b);
+        });
+        c.appendChild(rejilla);
+        return;
+      }
+
+      if (res.estado === "esperando_rival") {
+        c.appendChild(marcador(res.mis_juegos, res.juegos_rival, "Tú · " + rival));
+        var p = document.createElement("p");
+        p.className = "muted";
+        p.style.textAlign = "center";
+        p.textContent = "Enviado. Esperando a que " + rival + " lo confirme.";
+        c.appendChild(p);
+        return;
+      }
+
+      if (res.estado === "debes_confirmar") {
+        // El aviso importante va ARRIBA, bien visible, no escondido al final.
+        alerta.textContent = "";
+        var h = document.createElement("h2");
+        h.textContent = rival + " ha enviado el resultado";
+        alerta.appendChild(h);
+        alerta.appendChild(marcador(res.mis_juegos, res.juegos_rival, "Tú · " + rival));
+        var pregunta = document.createElement("p");
+        pregunta.style.margin = "0 0 0.6rem";
+        pregunta.textContent = "¿Es correcto?";
+        alerta.appendChild(pregunta);
+        var pila = document.createElement("div");
+        pila.className = "pila";
+        var si = document.createElement("button");
+        si.className = "primario";
+        si.textContent = "Sí, es correcto";
+        si.addEventListener("click", function () { responder(res.propuesta_id, true, si); });
+        var no = document.createElement("button");
+        no.className = "peligro";
+        no.textContent = "No, no es correcto";
+        no.addEventListener("click", function () {
+          if (!confirm("Si lo rechazas, la mesa queda en disputa y la resolverá el organizador. ¿Seguro?")) return;
+          responder(res.propuesta_id, false, no);
+        });
+        pila.appendChild(si);
+        pila.appendChild(no);
+        alerta.appendChild(pila);
+        alerta.classList.remove("hidden");
+
+        var nota = document.createElement("p");
+        nota.className = "muted";
+        nota.style.margin = "0";
+        nota.textContent = "Responde en el aviso de arriba.";
+        c.appendChild(nota);
+        return;
+      }
+
+      if (res.estado === "confirmado") {
+        c.appendChild(marcador(res.mis_juegos, res.juegos_rival, "Tú · " + rival));
+        var ok = document.createElement("p");
+        ok.className = "estado-ok";
+        ok.style.textAlign = "center";
+        ok.style.margin = "0";
+        ok.textContent = "Confirmado por los dos.";
+        c.appendChild(ok);
+        return;
+      }
+
+      if (res.estado === "en_disputa") {
+        var disp = document.createElement("p");
+        disp.className = "estado-err";
+        disp.style.margin = "0";
+        disp.textContent = "No hay acuerdo con el resultado. El organizador pasará por vuestra mesa para resolverlo.";
+        c.appendChild(disp);
+        return;
+      }
+
+      var otro = document.createElement("p");
+      otro.style.margin = "0";
+      otro.textContent = res.texto || "";
+      c.appendChild(otro);
+    }
+
+    function marcador(mios, suyos, pie) {
+      var div = document.createElement("div");
+      div.className = "marcador-grande";
+      div.textContent = mios + " - " + suyos;
+      var s = document.createElement("small");
+      s.textContent = pie;
+      div.appendChild(s);
+      return div;
+    }
+
+    function pintarConfirmacionEnvio(c, o, rival) {
+      var h = document.createElement("p");
+      h.style.marginTop = "0";
+      h.textContent = "Vas a enviar este resultado:";
+      c.appendChild(h);
+      c.appendChild(marcador(o.m, o.r, "Tú · " + rival));
+      var p = document.createElement("p");
+      p.className = "muted";
+      p.style.textAlign = "center";
+      p.textContent = o.t + ". " + rival + " tendrá que confirmarlo.";
+      c.appendChild(p);
+      var pila = document.createElement("div");
+      pila.className = "pila";
+      var enviar = document.createElement("button");
+      enviar.className = "primario";
+      enviar.textContent = "Enviar resultado";
+      enviar.addEventListener("click", function () { enviarResultado(o, enviar); });
+      var cambiar = document.createElement("button");
+      cambiar.className = "secundario";
+      cambiar.textContent = "Cambiar";
+      cambiar.addEventListener("click", function () { estado.eleccion = null; pintar(); });
+      pila.appendChild(enviar);
+      pila.appendChild(cambiar);
+      c.appendChild(pila);
+    }
+
+    function enviarResultado(o, boton) {
+      if (estado.enviando) return;
+      var emp = estado.datos && estado.datos.emparejamiento;
+      if (!emp) return;
+      estado.enviando = true;
+      boton.disabled = true;
+      boton.textContent = "Enviando…";
+
+      // Misma clave para el mismo marcador en la misma mesa: reintentar por
+      // mala cobertura nunca crea un resultado duplicado.
+      var clave = "movil:" + emp.id + ":" + o.m + "-" + o.r;
+      pedir("/api/evento/resultado", {
+        metodo: "POST",
+        cuerpo: { juegos_mios: o.m, juegos_rival: o.r, clave_idempotencia: clave }
+      }).then(function (r) {
+        estado.enviando = false;
+        if (r.red) {
+          // Sin red: se guarda como borrador. Nunca se da por enviado.
+          guardar(CLAVE_BORRADOR, { emparejamiento: emp.id, m: o.m, r: o.r, t: o.t, clave: clave, cuando: Date.now() });
+          estado.eleccion = null;
+          pintar();
+          return;
+        }
+        if (!r.ok) {
+          toast(r.datos.error || "No se ha podido enviar.");
+          estado.eleccion = null;
+          cargar();
+          return;
+        }
+        borrar(CLAVE_BORRADOR);
+        estado.eleccion = null;
+        vibrar(60);
+        // Lo que diga el servidor: el resultado ya vale, no se espera a nadie.
+        toast(r.datos.texto || "Resultado apuntado.");
+        cargar();
+      });
+    }
+
+    function responder(propuestaId, confirmar, boton) {
+      if (estado.enviando) return;
+      estado.enviando = true;
+      boton.disabled = true;
+      pedir("/api/evento/resultado/confirmar", {
+        metodo: "POST",
+        cuerpo: { propuesta_id: propuestaId, confirmar: confirmar }
+      }).then(function (r) {
+        estado.enviando = false;
+        if (r.red) { toast("Sin conexión: no se ha enviado tu respuesta. Vuelve a intentarlo."); boton.disabled = false; return; }
+        if (!r.ok) toast(r.datos.error || "No se ha podido enviar.");
+        else toast(confirmar ? "Resultado confirmado." : "Rechazado. El organizador lo revisará.");
+        cargar();
+      });
+    }
+
+    // Borrador de un envio que no llego por falta de red: se ofrece enviarlo,
+    // pero solo con un toque explicito del jugador.
+    function pintarBorrador() {
+      var b = $("banda-borrador");
+      var borrador = leer(CLAVE_BORRADOR, true);
+      var emp = estado.datos && estado.datos.emparejamiento;
+      var res = estado.datos && estado.datos.resultado;
+      if (!borrador || !emp || borrador.emparejamiento !== emp.id || !res || res.estado !== "pendiente") {
+        if (borrador && emp && borrador.emparejamiento !== emp.id) borrar(CLAVE_BORRADOR);
+        b.classList.add("hidden");
+        return;
+      }
+      b.textContent = "";
+      var t = document.createElement("div");
+      t.textContent = "Tu resultado " + borrador.m + " - " + borrador.r + " NO se ha enviado (no había conexión).";
+      var btn = document.createElement("button");
+      btn.className = "primario";
+      btn.style.marginTop = "0.5rem";
+      btn.textContent = "Enviarlo ahora";
+      btn.addEventListener("click", function () { enviarResultado({ m: borrador.m, r: borrador.r, t: borrador.t }, btn); });
+      b.appendChild(t);
+      b.appendChild(btn);
+      b.classList.remove("hidden");
+    }
+
+    function pintarStats(d) {
+      var card = $("card-yo");
+      var p = d.posicion;
+      // Antes de jugar nada, "1º de 30 con 0 puntos" confunde: se oculta.
+      var jugadas = p ? (p.victorias + p.empates + p.derrotas + p.byes) : 0;
+      if (!p || jugadas === 0) { card.classList.add("hidden"); return; }
+      card.classList.remove("hidden");
+      // Puntos y V-E-D son del suizo: con corte, se dice para no confundir.
+      var huboCorte = (d.ronda && d.ronda.fase && d.ronda.fase !== "suizo") ||
+        (d.clasificacion_final || []).some(function (f) { return f.fase; });
+      var celdas = [
+        [p.puntos, huboCorte ? "puntos del suizo" : "puntos"],
+        [p.victorias + "-" + p.empates + "-" + p.derrotas, huboCorte ? "V-E-D del suizo" : "V-E-D"],
+        [p.posicion != null ? p.posicion + "º" : "–", p.posicion != null ? (p.final ? "puesto final de " : "de ") + d.total_jugadores : "puesto oculto"]
+      ];
+      var s = $("yo-stats");
+      s.textContent = "";
+      celdas.forEach(function (x) {
+        var div = document.createElement("div");
+        var b = document.createElement("b");
+        b.textContent = x[0];
+        var sp = document.createElement("span");
+        sp.textContent = x[1];
+        div.appendChild(b);
+        div.appendChild(sp);
+        s.appendChild(div);
+      });
+    }
+
+    function actualizarMarcaDeTiempo() {
+      var el = $("actualizado");
+      if (!estado.ultimaOk) { el.textContent = ""; return; }
+      var s = Math.round((Date.now() - estado.ultimaOk) / 1000);
+      el.textContent = s < 5 ? "Actualizado ahora" : "Actualizado hace " + (s < 60 ? s + " s" : Math.round(s / 60) + " min");
+    }
+    setInterval(actualizarMarcaDeTiempo, 5000);
+
+    $("btn-actualizar").addEventListener("click", function () { cargar(); });
+    $("btn-salir").addEventListener("click", function () {
+      if (!confirm("Se olvidará tu acceso en este móvil. Para volver a entrar necesitarás tu QR. ¿Salir?")) return;
+      borrar(CLAVE_TOKEN);
+      borrar(CLAVE_CACHE);
+      borrar(CLAVE_BORRADOR);
+      borrar(CLAVE_ELEGIDO);
+      estado.token = null;
+      estado.elegido = null;
+      estado.datos = null;
+      fotoPintada = null;
+      clearTimeout(estado.temporizadorSondeo);
+      pararReloj();
+      mostrarSinToken("Has salido", "Escanea tu QR para volver a entrar.");
+    });
+
+    // Si la pagina ya estaba abierta y se escanea otro QR (por ejemplo, uno nuevo
+    // que acaba de generar el organizador), el navegador solo cambia el
+    // fragmento #t= y NO recarga. Sin esto seguiria usando el token viejo y
+    // diria "tu QR ya no es valido" justo despues de escanear el bueno.
+    window.addEventListener("hashchange", function () {
+      if (!/[#&]t=(?:[A-Za-z0-9_-]{43}|[A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/.test(location.hash || "")) return;
+      var nuevo = obtenerToken();
+      if (!nuevo || nuevo === estado.token) return;
+      estado.token = nuevo;
+      estado.datos = null;
+      estado.elegido = null;
+      estado.eventos = null;
+      estado.versionHistorial = null;
+      borrar(CLAVE_ELEGIDO);
+      cargarEventos(true);
+      estado.eleccion = null;
+      borrar(CLAVE_CACHE);
+      borrar(CLAVE_BORRADOR);
+      clearTimeout(estado.temporizadorSondeo);
+      pararReloj();
+      if (quiz.abierto) ocultarQuiz();
+      mostrar("p-cargando");
+      cargar();
+    });
+
+    // ---------- Quiz: los enigmas del sabio ----------
+    // Como los enigmas de Shandalar: diez preguntas sobre cartas, al azar, con
+    // el reloj en marcha y sin saber si se acierta hasta el final. El servidor
+    // guarda los enigmas y corrige; aqui solo se pintan.
+    var quiz = { abierto: false, datos: null, reloj: null, enviando: false, desfase: 0 };
+    // Glifos de la fuente de simbolos para el mana de color.
+    var GLIFO_MANA = { W: "a", U: "b", B: "c", R: "d", G: "e" };
+
+    function el(etiqueta, clase, texto) {
+      var nodo = document.createElement(etiqueta);
+      if (clase) nodo.className = clase;
+      if (texto != null) nodo.textContent = texto;
+      return nodo;
+    }
+
+    // Escribe un texto cambiando {3}{W}{W} por simbolos de mana.
+    function conMana(nodo, texto) {
+      String(texto == null ? "" : texto).split(/\{([^}]+)\}/).forEach(function (parte, i) {
+        if (i % 2 === 0) {
+          if (parte) nodo.appendChild(document.createTextNode(parte));
+          return;
+        }
+        var color = GLIFO_MANA[parte];
+        var simbolo = el("span", "mana " + (color ? "mana-" + parte : "mana-N"), color || parte);
+        simbolo.setAttribute("aria-label", parte);
+        simbolo.setAttribute("role", "img");
+        nodo.appendChild(simbolo);
+      });
+      return nodo;
+    }
+
+    function formatoTiempo(ms, conDecimas) {
+      var total = Math.max(0, Math.floor(ms / 1000));
+      var texto = String(Math.floor(total / 60)).padStart(2, "0") + ":" + String(total % 60).padStart(2, "0");
+      return conDecimas ? texto + "," + Math.floor((Math.max(0, ms) % 1000) / 100) : texto;
+    }
+
+    function pintarTarjetaQuiz(d) {
+      var card = $("card-quiz");
+      var q = d.quiz;
+      if (!q || q.estado === "cerrado") { card.classList.add("hidden"); return; }
+      card.classList.remove("hidden");
+      var c = $("quiz-resumen");
+      c.textContent = "";
+      var boton = el("button", "primario");
+      boton.addEventListener("click", abrirQuiz);
+
+      if (q.estado === "disponible") {
+        c.appendChild(el("p", null, "Diez enigmas sobre cartas, como los de Shandalar. Se cronometra, solo sabrás tus aciertos al final y de ellos depende la criatura que serás en el evento."));
+        boton.textContent = "Aceptar el desafío";
+      } else if (q.estado === "en_curso") {
+        c.appendChild(el("p", null, "Tienes el quiz a medias: " + q.respondidas + " de " + q.total + " enigmas. El reloj sigue corriendo."));
+        boton.textContent = "Continuar";
+      } else {
+        var mini = el("div", "quiz-mini");
+        var retratoListo = q.retrato && q.retrato.estado === "lista";
+        if (retratoListo) {
+          // Su retrato de Shandalar sustituye a la ilustracion de la carta.
+          var miniRetrato = document.createElement("img");
+          miniRetrato.className = "retrato-mini";
+          miniRetrato.alt = "Tu retrato";
+          mini.appendChild(miniRetrato);
+          urlDelRetrato(q.retrato.url).then(function (url) { if (url) miniRetrato.src = url; });
+        } else if (q.personaje && q.personaje.arte) {
+          var img = document.createElement("img");
+          img.src = q.personaje.arte;
+          img.alt = q.personaje.nombre;
+          img.referrerPolicy = "no-referrer";
+          mini.appendChild(img);
+        }
+        var texto = el("div");
+        if (q.personaje) texto.appendChild(el("strong", null, q.personaje.nombre));
+        texto.appendChild(el("div", "muted", q.aciertos + " de " + q.total + " · " + formatoTiempo(q.duracion_ms, true) + (q.nivel ? " · " + q.nivel : "")));
+        if (retratoListo) texto.appendChild(el("div", "muted", "Tu retrato está listo."));
+        else if (q.retrato && (q.retrato.estado === "pendiente" || q.retrato.estado === "generando")) texto.appendChild(el("div", "muted", "El pintor de la corte está pintando tu retrato…"));
+        mini.appendChild(texto);
+        c.appendChild(mini);
+        boton.className = "secundario";
+        boton.textContent = "Ver el resultado";
+      }
+      c.appendChild(boton);
+    }
+
+    function abrirQuiz() {
+      quiz.abierto = true;
+      $("p-quiz").classList.remove("hidden");
+      document.body.classList.add("sin-scroll");
+      pintarAvisoQuiz("Consultando al sabio…");
+      pedir("/api/evento/quiz").then(function (r) {
+        if (!quiz.abierto) return;
+        if (r.status === 401) { ocultarQuiz(); cargar(); return; }
+        if (!r.ok) { pintarAvisoQuiz(r.red ? "Sin conexión. Vuelve a intentarlo en un momento." : (r.datos.error || "El sabio no responde.")); return; }
+        pintarQuiz(r.datos);
+      });
+    }
+
+    function ocultarQuiz() {
+      quiz.abierto = false;
+      clearInterval(quiz.reloj);
+      clearTimeout(quiz.retratoTemporizador);
+      $("p-quiz").classList.add("hidden");
+      document.body.classList.remove("sin-scroll");
+    }
+
+    $("quiz-volver").addEventListener("click", function () { ocultarQuiz(); cargar(); });
+
+    function pintarAvisoQuiz(texto) {
+      clearInterval(quiz.reloj);
+      $("quiz-reloj-caja").classList.add("hidden");
+      $("quiz-mas").classList.add("hidden");
+      $("quiz-pips").textContent = "";
+      var cont = $("quiz-contenido");
+      cont.textContent = "";
+      cont.appendChild(el("p", "quiz-aviso", texto));
+    }
+
+    function pintarQuiz(q) {
+      quiz.datos = q;
+      if (q.servidor_ahora) quiz.desfase = new Date(q.servidor_ahora).getTime() - Date.now();
+      pintarPips(q);
+      $("p-quiz").scrollTop = 0;
+      $("quiz-mas").classList.add("hidden");
+      if (q.estado === "disponible") return pintarIntroQuiz();
+      if (q.estado === "en_curso" && q.enigma) return pintarEnigma(q);
+      if (q.estado === "terminado") return pintarResultadoQuiz(q);
+      pintarAvisoQuiz("El quiz todavía no está abierto. Vuelve más tarde.");
+    }
+
+    function pintarPips(q) {
+      var cont = $("quiz-pips");
+      cont.textContent = "";
+      for (var i = 1; i <= (q.total || 10); i++) {
+        var pip = el("span", "pip");
+        if (q.estado === "en_curso") {
+          if (i <= q.respondidas) pip.classList.add("hecho");
+          else if (i === q.respondidas + 1) pip.classList.add("actual");
+        } else if (q.estado === "terminado" && q.resumen && q.resumen[i - 1]) {
+          pip.classList.add(q.resumen[i - 1].acierto ? "bien" : "mal");
+        }
+        cont.appendChild(pip);
+      }
+    }
+
+    function arrancarRelojQuiz(inicioIso, duracionFinal) {
+      clearInterval(quiz.reloj);
+      $("quiz-reloj-caja").classList.remove("hidden");
+      var pintarlo = function () {
+        var ms = duracionFinal != null ? duracionFinal : Date.now() + quiz.desfase - new Date(inicioIso).getTime();
+        $("quiz-reloj").textContent = formatoTiempo(ms, duracionFinal != null);
+      };
+      pintarlo();
+      if (duracionFinal == null) quiz.reloj = setInterval(pintarlo, 250);
+    }
+
+    function marcoDeArte(carta, compacto) {
+      var marco = el("figure", "arte-marco" + (compacto ? " compacto" : ""));
+      var img = document.createElement("img");
+      img.src = carta.arte;
+      img.alt = carta.nombre ? "Ilustración de " + carta.nombre : "Ilustración de una carta misteriosa";
+      img.referrerPolicy = "no-referrer";
+      // Al cargar, la imagen empuja las opciones: se vuelve a mirar si caben.
+      img.addEventListener("load", comprobarDesborde);
+      marco.appendChild(img);
+      // En el enigma legendario de la ilustracion no se ensena el nombre.
+      if (carta.nombre) marco.appendChild(el("figcaption", "arte-placa", carta.nombre));
+      if (carta.artista) marco.appendChild(el("div", "arte-artista", "Ilus. " + carta.artista));
+      return marco;
+    }
+
+    function pintarIntroQuiz() {
+      clearInterval(quiz.reloj);
+      $("quiz-reloj-caja").classList.add("hidden");
+      var cont = $("quiz-contenido");
+      cont.textContent = "";
+      var perg = el("div", "pergamino entra");
+      perg.appendChild(el("h1", "quiz-titulo", "Los enigmas del sabio"));
+      perg.appendChild(el("p", "quiz-narracion", "Un anciano de mirada antigua te cierra el paso en el camino de Shandalar. «Nadie cruza sin responder a mis diez enigmas», dice. «Y según lo que sepas de las cartas, así será la criatura en la que te convertirás.»"));
+      var reglas = el("ul", "quiz-reglas");
+      ["Diez enigmas sobre cartas, elegidos al azar.", "El reloj empieza al aceptar y no se detiene.", "No sabrás si aciertas hasta el final.", "Solo hay un intento."].forEach(function (t) {
+        reglas.appendChild(el("li", null, t));
+      });
+      perg.appendChild(reglas);
+      cont.appendChild(perg);
+      var boton = el("button", "opcion-quiz boton-desafio", "Aceptar el desafío");
+      boton.addEventListener("click", function () {
+        if (quiz.enviando) return;
+        quiz.enviando = true;
+        boton.disabled = true;
+        boton.textContent = "Desplegando el pergamino…";
+        pedir("/api/evento/quiz/empezar", { metodo: "POST", cuerpo: {} }).then(function (r) {
+          quiz.enviando = false;
+          if (!quiz.abierto) return;
+          if (!r.ok) {
+            boton.disabled = false;
+            boton.textContent = "Aceptar el desafío";
+            toast(r.red ? "Sin conexión: el quiz no ha empezado. Vuelve a intentarlo." : (r.datos.error || "No se ha podido empezar."));
+            return;
+          }
+          vibrar(40);
+          pintarQuiz(r.datos);
+        });
+      });
+      cont.appendChild(boton);
+    }
+
+    function pintarEnigma(q) {
+      var e = q.enigma;
+      arrancarRelojQuiz(q.iniciado_en, null);
+      var cont = $("quiz-contenido");
+      cont.textContent = "";
+      // Los enigmas legendarios brillan en rojo: se nota que llega lo dificil.
+      var perg = el("div", "pergamino enigma entra" + (e.dificultad >= 5 ? " legendario" : ""));
+      var numero = el("div", "quiz-numero", "Enigma " + e.numero + " de " + q.total);
+      if (e.dificultad_nombre) numero.appendChild(el("span", "quiz-dificultad dif-" + e.dificultad, e.dificultad_nombre));
+      perg.appendChild(numero);
+      if (e.carta && e.carta.arte) perg.appendChild(marcoDeArte(e.carta, true));
+      perg.appendChild(conMana(el("p", "quiz-enunciado"), e.enunciado));
+      if (e.cita) perg.appendChild(conMana(el("blockquote", "quiz-cita"), e.cita));
+      cont.appendChild(perg);
+
+      // Si las cuatro opciones son numeros caben en dos columnas.
+      var soloNumeros = e.opciones.every(function (o) { return /^[0-9]+$/.test(o.texto); });
+      var lista = el("div", "opciones-quiz" + (soloNumeros ? " cortas" : ""));
+      e.opciones.forEach(function (o, i) {
+        var b = conMana(el("button", "opcion-quiz"), o.texto);
+        b.setAttribute("data-letra", "ABCD".charAt(i));
+        b.addEventListener("click", function () { responderEnigma(e, o, b, lista); });
+        lista.appendChild(b);
+      });
+      cont.appendChild(lista);
+      comprobarDesborde();
+    }
+
+    // Una opcion que no se ve es una opcion que no existe para quien juega: si
+    // la ultima queda por debajo de la pantalla, se avisa hasta que se baja.
+    function comprobarDesborde() {
+      var aviso = $("quiz-mas");
+      var lista = quiz.abierto ? document.querySelector("#quiz-contenido .opciones-quiz") : null;
+      var ultima = lista && lista.lastElementChild;
+      var tapada = Boolean(ultima) && ultima.getBoundingClientRect().bottom > window.innerHeight - 8;
+      aviso.classList.toggle("hidden", !tapada);
+    }
+    $("p-quiz").addEventListener("scroll", comprobarDesborde, { passive: true });
+    window.addEventListener("resize", comprobarDesborde);
+
+    function responderEnigma(enigma, opcion, boton, lista) {
+      if (quiz.enviando) return;
+      quiz.enviando = true;
+      Array.prototype.forEach.call(lista.children, function (x) { x.disabled = true; });
+      boton.classList.add("elegida");
+      vibrar(25);
+      pedir("/api/evento/quiz/responder", { metodo: "POST", cuerpo: { enigma_id: enigma.id, opcion_id: opcion.id } }).then(function (r) {
+        quiz.enviando = false;
+        if (!quiz.abierto) return;
+        if (!r.ok) {
+          // Si el servidor ya tenia otra cosa (otra pestana, reenvio), manda el.
+          if (r.datos && (r.datos.codigo === "ya_respondido" || r.datos.codigo === "fuera_de_orden")) { abrirQuiz(); return; }
+          Array.prototype.forEach.call(lista.children, function (x) { x.disabled = false; });
+          boton.classList.remove("elegida");
+          toast(r.red ? "Sin conexión: tu respuesta no ha llegado. Tócala otra vez." : (r.datos.error || "No se ha podido guardar la respuesta."));
+          return;
+        }
+        // Un instante para ver la eleccion sellada antes de pasar al siguiente.
+        setTimeout(function () { if (quiz.abierto) pintarQuiz(r.datos); }, 220);
+      });
+    }
+
+    function pintarResultadoQuiz(q) {
+      arrancarRelojQuiz(null, q.duracion_ms);
+      var cont = $("quiz-contenido");
+      cont.textContent = "";
+      var perg = el("div", "pergamino entra");
+      perg.appendChild(el("h1", "quiz-titulo", "El sabio ha hablado"));
+      var marcador = el("div", "quiz-marcador");
+      marcador.appendChild(el("span", "quiz-aciertos", q.aciertos + " / " + q.total));
+      marcador.appendChild(el("span", "quiz-tiempo", (q.aciertos === 1 ? "acierto" : "aciertos") + " en " + formatoTiempo(q.duracion_ms, true)));
+      perg.appendChild(marcador);
+      if (q.personaje) {
+        perg.appendChild(el("p", "quiz-destino", "Tu destino en Shandalar:"));
+        if (q.personaje.arte) perg.appendChild(marcoDeArte(q.personaje));
+        else perg.appendChild(el("p", "quiz-nivel", q.personaje.nombre));
+      }
+      if (q.nivel) perg.appendChild(el("p", "quiz-nivel", q.nivel));
+      if (q.cronica && q.cronica.texto) {
+        var cronica = el("div", "cronica");
+        cronica.appendChild(el("h2", "cronica-titulo", q.cronica.titulo));
+        cronica.appendChild(el("p", "cronica-texto", q.cronica.texto));
+        perg.appendChild(cronica);
+      }
+      cont.appendChild(perg);
+
+      var bloqueRetrato = el("div", "retrato");
+      bloqueRetrato.id = "quiz-retrato";
+      cont.appendChild(bloqueRetrato);
+      pintarRetrato(bloqueRetrato, q.retrato, q.personaje);
+
+      cont.appendChild(el("h2", "quiz-subtitulo", "Tus enigmas"));
+      var lista = el("ol", "quiz-repaso");
+      (q.resumen || []).forEach(function (r) {
+        var li = el("li", "repaso" + (r.acierto ? "" : " mal"));
+        var cab = el("div", "repaso-cab");
+        cab.appendChild(el("span", null, "Enigma " + r.numero + (r.dificultad_nombre ? " · " + r.dificultad_nombre : "")));
+        cab.appendChild(el("span", "sello " + (r.acierto ? "sello-bien" : "sello-mal"), r.acierto ? "¡Correcto!" : "Incorrecto"));
+        li.appendChild(cab);
+        li.appendChild(conMana(el("p", "repaso-enunciado"), r.enunciado));
+        if (r.cita) li.appendChild(conMana(el("blockquote", "quiz-cita"), r.cita));
+        var tuya = el("p", "repaso-respuesta", "Tu respuesta: ");
+        tuya.appendChild(conMana(el("strong"), r.tu_respuesta || "-"));
+        li.appendChild(tuya);
+        if (!r.acierto) {
+          var buena = el("p", "repaso-respuesta", "La correcta era: ");
+          buena.appendChild(conMana(el("strong"), r.correcta));
+          li.appendChild(buena);
+        }
+        lista.appendChild(li);
+      });
+      cont.appendChild(lista);
+      var volver = el("button", "opcion-quiz boton-desafio", "Volver a mi mesa");
+      volver.addEventListener("click", function () { ocultarQuiz(); cargar(); });
+      cont.appendChild(volver);
+    }
+
+    // ---------- Retrato de Shandalar ----------
+    // El generador del evento pinta la foto del jugador como su criatura. La
+    // imagen es privada: se pide con el token y se muestra desde un blob, que se
+    // reutiliza mientras sea el mismo retrato.
+    var retratoBlob = { clave: null, url: null };
+
+    function urlDelRetrato(clave) {
+      if (retratoBlob.clave === clave && retratoBlob.url) return Promise.resolve(retratoBlob.url);
+      return fetch("/api/evento/mi-retrato", { headers: cabeceras(), cache: "no-store" })
+        .then(function (r) { return r.ok ? r.blob() : null; })
+        .then(function (blob) {
+          if (!blob) return null;
+          if (retratoBlob.url) URL.revokeObjectURL(retratoBlob.url);
+          retratoBlob = { clave: clave, url: URL.createObjectURL(blob) };
+          return retratoBlob.url;
+        }, function () { return null; });
+    }
+
+    function textoCompartir(r) {
+      if (!r.compartir) return "Solo lo ves tú y la organización.";
+      if (r.publicacion === "enviado") return "Ya está publicado en el grupo del evento.";
+      if (r.publicacion === "pendiente" || r.publicacion === "reclamado" || r.publicacion === "silenciado") return "Saldrá en el grupo del evento en breve.";
+      return "Se publicará en el grupo del evento.";
+    }
+
+    function pintarRetrato(cont, r, personaje) {
+      clearTimeout(quiz.retratoTemporizador);
+      cont.textContent = "";
+      if (!r || r.estado === "desactivado") { cont.classList.add("hidden"); return; }
+      cont.classList.remove("hidden");
+      cont.appendChild(el("h2", "quiz-subtitulo", "Tu retrato de Shandalar"));
+      var criatura = r.personaje || (personaje && personaje.nombre) || "tu criatura";
+
+      if (r.estado === "lista") {
+        var marco = el("figure", "retrato-marco");
+        var img = document.createElement("img");
+        img.alt = "Tu retrato como " + criatura;
+        marco.appendChild(img);
+        marco.appendChild(el("figcaption", "arte-placa", criatura));
+        cont.appendChild(marco);
+        urlDelRetrato(r.url).then(function (url) { if (url) img.src = url; });
+        cont.appendChild(el("p", "retrato-estado", textoCompartir(r)));
+      } else {
+        var espera = el("div", "retrato-espera");
+        if (r.estado === "sin_foto") {
+          espera.appendChild(el("p", null, "Sube tu foto en tu página (tarjeta «Tu foto para el photocall») y el pintor de la corte hará tu retrato como " + criatura + "."));
+        } else if (r.estado === "fallida") {
+          espera.appendChild(el("p", null, "El pintor de la corte no ha podido terminar tu retrato. La organización lo revisará."));
+        } else {
+          espera.appendChild(el("span", "reloj-arena"));
+          espera.appendChild(el("p", null, r.estado === "generando"
+            ? "El pintor de la corte está dando las últimas pinceladas a tu retrato como " + criatura + "…"
+            : "Tu retrato como " + criatura + " espera en el caballete del pintor de la corte. Aparecerá aquí en cuanto esté."));
+          // Mientras se pinta, se vuelve a mirar de vez en cuando.
+          quiz.retratoTemporizador = setTimeout(refrescarRetrato, 15000);
+        }
+        cont.appendChild(espera);
+      }
+
+      if (r.estado !== "sin_foto") {
+        var etiqueta = el("label", "check");
+        var casilla = document.createElement("input");
+        casilla.type = "checkbox";
+        casilla.checked = Boolean(r.compartir);
+        etiqueta.appendChild(casilla);
+        etiqueta.appendChild(el("span", null, "Compartir mi retrato en el grupo de WhatsApp del evento"));
+        casilla.addEventListener("change", function () { cambiarCompartir(casilla); });
+        cont.appendChild(etiqueta);
+      }
+    }
+
+    function refrescarRetrato() {
+      if (!quiz.abierto || document.hidden) {
+        quiz.retratoTemporizador = setTimeout(refrescarRetrato, 15000);
+        return;
+      }
+      pedir("/api/evento/quiz").then(function (r) {
+        var bloque = $("quiz-retrato");
+        if (!r.ok || !bloque || !quiz.abierto || r.datos.estado !== "terminado") return;
+        pintarRetrato(bloque, r.datos.retrato, r.datos.personaje);
+      });
+    }
+
+    function cambiarCompartir(casilla) {
+      var compartir = casilla.checked;
+      casilla.disabled = true;
+      pedir("/api/evento/mi-retrato", { metodo: "POST", cuerpo: { compartir: compartir } }).then(function (r) {
+        casilla.disabled = false;
+        if (!r.ok) { casilla.checked = !compartir; toast(r.datos.error || "No se pudo guardar"); return; }
+        toast(compartir ? "Hecho: tu retrato se compartirá en el grupo." : "Hecho: tu retrato no se compartirá. Lo que ya se envió no se puede borrar del grupo.");
+        var bloque = $("quiz-retrato");
+        if (bloque && r.datos.retrato) pintarRetrato(bloque, r.datos.retrato, quiz.datos && quiz.datos.personaje);
+      });
+    }
+
+    // ---------- Mis eventos: menu de arriba ----------
+    // Con el enlace de un evento el jugador ve todos aquellos en los que esta
+    // inscrito (el servidor los relaciona por su email).
+    var ESTADO_EVENTO = {
+      preparacion: "Próximamente", inscripcion: "Próximamente",
+      en_curso: "En juego", top_cut: "En juego",
+      finalizado: "Terminado", archivado: "Terminado"
+    };
+
+    function cargarEventos(usarSugerido) {
+      return pedir("/api/evento/mis-eventos").then(function (r) {
+        if (!r.ok || !r.datos.eventos) return;
+        estado.eventos = r.datos;
+        var ids = r.datos.eventos.map(function (e) { return e.participante_id; });
+        if (estado.elegido && ids.indexOf(estado.elegido) < 0) estado.elegido = null;
+        var propio = r.datos.eventos.filter(function (e) { return e.propio; })[0];
+        if (usarSugerido && r.datos.sugerido) {
+          estado.elegido = propio && propio.participante_id === r.datos.sugerido ? null : r.datos.sugerido;
+        } else if (!estado.eleccionFirme) {
+          // Con el mismo enlace se ven varios eventos, y el que recuerda el
+          // movil puede ser el de otro dia: si ahi no se juega nada y en otro
+          // si, manda ese. Quien abre su enlace a mitad de torneo quiere su
+          // mesa, no el evento que mirase esta manana.
+          var enJuego = r.datos.eventos.filter(function (e) { return EN_JUEGO.indexOf(e.estado) >= 0; })[0];
+          var mirando = r.datos.eventos.filter(function (e) {
+            return e.participante_id === (estado.elegido || (propio || {}).participante_id);
+          })[0];
+          if (enJuego && (!mirando || EN_JUEGO.indexOf(mirando.estado) < 0)) {
+            estado.elegido = propio && propio.participante_id === enJuego.participante_id ? null : enJuego.participante_id;
+          }
+        }
+        pintarMenuEventos();
+      });
+    }
+
+    function fechaCorta(fecha) {
+      if (!fecha) return "";
+      var f = new Date(String(fecha).length <= 10 ? fecha + "T12:00:00" : fecha);
+      if (isNaN(f.getTime())) return "";
+      return f.toLocaleDateString(window.Idioma ? Idioma.locale() : "es-ES", { weekday: "short", day: "numeric", month: "short" });
+    }
+
+    function pintarMenuEventos() {
+      var nav = $("menu-eventos");
+      var lista = estado.eventos ? estado.eventos.eventos : [];
+      if (lista.length < 2) { nav.classList.add("hidden"); return; }
+      nav.classList.remove("hidden");
+      var actual = estado.datos && estado.datos.participante ? estado.datos.participante.id : null;
+      // Por fecha, del primero al ultimo: se lee como un calendario.
+      var orden = lista.slice().sort(function (a, b) { return String(a.fecha || "").localeCompare(String(b.fecha || "")); });
+      var clave = orden.map(function (e) { return e.participante_id + e.estado; }).join("|") + "#" + actual + (window.Idioma ? Idioma.actual : "");
+      if (nav.getAttribute("data-clave") === clave) return;
+      nav.setAttribute("data-clave", clave);
+      nav.textContent = "";
+      orden.forEach(function (e) {
+        var b = el("button", e.participante_id === actual ? "activo" : null);
+        b.type = "button";
+        b.appendChild(document.createTextNode(e.nombre));
+        b.appendChild(el("span", null, [fechaCorta(e.fecha), ESTADO_EVENTO[e.estado] || ""].filter(Boolean).join(" · ")));
+        b.addEventListener("click", function () { elegirEvento(e); });
+        nav.appendChild(b);
+        if (e.participante_id === actual) setTimeout(function () { try { b.scrollIntoView({ block: "nearest", inline: "center" }); } catch (x) {} }, 0);
+      });
+    }
+
+    function elegirEvento(e) {
+      if (estado.datos && estado.datos.participante && estado.datos.participante.id === e.participante_id) return;
+      estado.elegido = e.propio ? null : e.participante_id;
+      estado.eleccionFirme = true;
+      guardar(CLAVE_ELEGIDO, { token: estado.token.slice(0, 8), id: estado.elegido, en: Date.now() });
+      // Todo lo pintado era del otro evento.
+      estado.datos = null;
+      estado.eleccion = null;
+      estado.historial = null;
+      estado.versionHistorial = null;
+      fotoPintada = null;
+      mazoPintado = null;
+      concursoPintado = null;
+      borrar(CLAVE_CACHE);
+      borrar(CLAVE_BORRADOR);
+      clearTimeout(estado.temporizadorSondeo);
+      pararReloj();
+      $("card-historial").classList.add("hidden");
+      $("menu-eventos").removeAttribute("data-clave");
+      mostrar("p-cargando");
+      cargar();
+      window.scrollTo(0, 0);
+    }
+
+    // ---------- Historial: mis partidas, rondas y clasificacion ----------
+    var DESENLACE = { victoria: "Victoria", derrota: "Derrota", empate: "Empate", bye: "Bye", pendiente: "Pendiente", en_disputa: "En disputa", anulado: "Anulada" };
+
+    function cargarHistorial(version) {
+      estado.versionHistorial = version;
+      var para = estado.elegido;
+      pedir("/api/evento/historial").then(function (r) {
+        if (!r.ok || para !== estado.elegido) return;
+        estado.historial = r.datos;
+        pintarHistorial();
+      });
+    }
+
+    function marcador(res) {
+      if (!res) return "";
+      if (res.estado === "en_disputa") return "?";
+      if (res.estado !== "confirmado") return "";
+      return res.juegos_a + "-" + res.juegos_b + (res.empatados ? "-" + res.empatados : "");
+    }
+
+    function pintarHistorial() {
+      var h = estado.historial;
+      var card = $("card-historial");
+      if (!h || !h.rondas || h.rondas.length === 0) { card.classList.add("hidden"); return; }
+      card.classList.remove("hidden");
+      var c = $("historial-contenido");
+      // Conserva lo que el jugador tenia desplegado.
+      var abiertos = {};
+      Array.prototype.forEach.call(c.querySelectorAll("details[data-id]"), function (d) { if (d.open) abiertos[d.getAttribute("data-id")] = true; });
+      c.textContent = "";
+
+      if (h.mis_partidas.length === 0) c.appendChild(el("p", "muted", "Todavía no has jugado ninguna ronda."));
+      h.mis_partidas.forEach(function (m) {
+        var fila = el("div", "partida");
+        var izq = el("div");
+        izq.appendChild(el("strong", null, m.fase && m.fase !== "suizo" ? m.titulo : "Ronda " + m.ronda));
+        izq.appendChild(el("div", "muted", m.bye ? "Descansas esta ronda" : (m.mesa != null ? "Mesa " + m.mesa + " · " : "") + "contra " + m.rival));
+        var der = el("div", "res " + m.desenlace);
+        der.appendChild(el("div", null, DESENLACE[m.desenlace] || m.desenlace));
+        if (m.mis_juegos != null) der.appendChild(el("div", "muted", m.mis_juegos + "-" + m.juegos_rival + (m.empatados ? "-" + m.empatados : "")));
+        fila.appendChild(izq);
+        fila.appendChild(der);
+        c.appendChild(fila);
+      });
+
+      // Todas las mesas de cada ronda, la ultima primero.
+      var rondas = el("details", "plegable");
+      rondas.setAttribute("data-id", "rondas");
+      rondas.open = Boolean(abiertos.rondas);
+      rondas.appendChild(el("summary", null, "Ver todas las mesas de cada ronda"));
+      h.rondas.slice().reverse().forEach(function (r) {
+        rondas.appendChild(el("div", "ronda-tit", r.fase && r.fase !== "suizo" ? r.titulo : "Ronda " + r.numero));
+        var t = el("table", "mesas");
+        var tb = el("tbody");
+        r.mesas.forEach(function (m) {
+          var tr = el("tr", m.soy_yo ? "yo" : null);
+          tr.appendChild(el("td", "n", m.bye ? "Bye" : (m.mesa != null ? String(m.mesa) : "")));
+          tr.appendChild(el("td", null, m.bye ? m.a : m.a + " – " + m.b));
+          tr.appendChild(el("td", "r", m.bye ? "" : marcador(m.resultado)));
+          tb.appendChild(tr);
+        });
+        t.appendChild(tb);
+        rondas.appendChild(t);
+      });
+      c.appendChild(rondas);
+
+      if (h.clasificacion && h.clasificacion.length) {
+        var cl = el("details", "plegable");
+        cl.setAttribute("data-id", "clasif");
+        cl.open = Boolean(abiertos.clasif);
+        cl.appendChild(el("summary", null, h.terminado ? "Clasificación del suizo con puntos" : "Clasificación provisional"));
+        var t2 = el("table", "mesas");
+        var tb2 = el("tbody");
+        h.clasificacion.forEach(function (f) {
+          var tr = el("tr", f.soy_yo ? "yo" : null);
+          tr.appendChild(el("td", "n", f.posicion + "."));
+          tr.appendChild(el("td", null, f.nombre + (f.soy_yo ? " (tú)" : "") + (f.retirado ? " (retirado)" : "")));
+          tr.appendChild(el("td", "r", f.puntos + " pts · " + f.victorias + "-" + f.empates + "-" + f.derrotas));
+          tb2.appendChild(tr);
+        });
+        t2.appendChild(tb2);
+        cl.appendChild(t2);
+        cl.appendChild(el("div", "muted", "V-E-D: victorias, empates y derrotas."));
+        c.appendChild(cl);
+      }
+    }
+
+    // ---------- Arranque ----------
+    estado.token = obtenerToken();
+    if (!estado.token) { mostrarSinToken(); return; }
+    mostrar("p-cargando");
+    var previa = leer(CLAVE_ELEGIDO, true);
+    if (previa && previa.token === estado.token.slice(0, 8) && Date.now() - previa.en < HORAS_ELECCION * 3600000) {
+      estado.elegido = previa.id;
+      // Lo que acaba de tocar se respeta; lo de hace horas, no: ver cargarEventos.
+      estado.eleccionFirme = Date.now() - previa.en < MINUTOS_ELECCION_FIRME * 60000;
+    }
+    cargarEventos(!estado.elegido).then(cargar);
+  })();
+  </script>
+</body>
+</html>

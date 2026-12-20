@@ -1,0 +1,24 @@
+name: No entiendo un paso de las guías
+description: Una instrucción de docs/ que no se entiende o no funciona.
+labels: ["documentacion"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Esto es tan útil como contar un fallo del código. Si te has atascado,
+        se atascará todo el mundo.
+
+  - type: input
+    id: guia
+    attributes:
+      label: Qué guía y qué paso
+      placeholder: docs/1-INSTALAR.md, paso 4
+    validations:
+      required: true
+
+  - type: textarea
+    id: que-pasa
+    attributes:
+      label: Qué esperabas ver y qué viste
+    validations:
+      required: true

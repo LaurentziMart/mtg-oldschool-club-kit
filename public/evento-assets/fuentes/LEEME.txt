@@ -1,0 +1,8 @@
+Fuentes del quiz de enigmas
+
+Planewalker y Planewalker Dings, de Pixel Sagas (Neale Davidson),
+https://www.pixelsagas.com
+
+Son freeware para uso personal y no comercial, y su licencia permite
+incrustarlas en webs (ver LICENCIA-Pixel-Sagas.txt). Se usan solo en la
+pantalla del quiz de un evento privado y gratuito del club.

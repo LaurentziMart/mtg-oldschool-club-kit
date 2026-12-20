@@ -1,0 +1,59 @@
+name: Algo no funciona
+description: Un fallo en la web, el panel o la página del jugador.
+labels: ["fallo"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Si el fallo expone datos de jugadores o deja entrar a quien no debe,
+        **no lo cuentes aquí**: mira [SECURITY.md](../blob/main/SECURITY.md).
+
+  - type: textarea
+    id: que-pasa
+    attributes:
+      label: Qué pasa
+      description: Y qué esperabas que pasara.
+    validations:
+      required: true
+
+  - type: textarea
+    id: como-repetirlo
+    attributes:
+      label: Cómo repetirlo
+      placeholder: |
+        1. Entro en /admin/evento/
+        2. Pulso «Publicar ronda»
+        3. ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: donde
+    attributes:
+      label: Dónde
+      options:
+        - La página del jugador (móvil)
+        - La mesa de control de torneos
+        - El panel de la web
+        - La web pública
+        - Al instalar o publicar
+        - El generador de retratos
+        - La extensión de WhatsApp
+        - Otra cosa
+    validations:
+      required: true
+
+  - type: input
+    id: navegador
+    attributes:
+      label: Navegador y aparato
+      placeholder: Chrome en un Android, Safari en un iPhone 13, Firefox en el portátil...
+
+  - type: textarea
+    id: consola
+    attributes:
+      label: Errores en la consola
+      description: >
+        Si sabes abrirla (F12 → Console), pega lo que salga en rojo. Si no, no
+        pasa nada: déjalo vacío.
+      render: text

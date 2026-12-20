@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Una pregunta de uso
+    url: https://github.com/LaurentziMart/mtg-oldschool-club-kit/discussions
+    about: Para dudas sobre cómo montarlo o usarlo el día del torneo.

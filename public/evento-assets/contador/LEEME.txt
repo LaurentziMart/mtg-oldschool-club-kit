@@ -1,0 +1,15 @@
+Sonidos propios del contador de vidas (contador.js) e imagenes de la moneda.
+
+Si dejas aqui estos ficheros, el contador los usa; el que falte se sintetiza:
+
+  dano.mp3     al restar una vida
+  cura.mp3     al sumar una vida
+  derrota.mp3  cuando un jugador llega a 0
+  nueva.mp3    al empezar otra partida a 20
+  moneda.mp3   al lanzar la moneda (la animacion dura 1,7 s)
+
+La moneda son moneda-cara.webp (el sol) y moneda-cruz.webp (la serpiente),
+circulares, con fondo transparente. Se pueden sustituir por otras iguales.
+
+Ojo: todo lo que hay en public/ se publica con la web y cualquiera con la
+direccion puede descargarlo. Usa solo ficheros que tengas derecho a usar.

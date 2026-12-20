@@ -1,0 +1,13 @@
+{
+  "servidor": "https://TU-PROYECTO.pages.dev",
+  "codigo": "PEGA_AQUI_EL_CODIGO_DEL_GENERADOR",
+  "comfyui": "http://127.0.0.1:8188",
+  "carpeta_comfyui": "C:\\ai\\ComfyUI",
+  "modelos": {
+    "unet": "flux-2-klein-4b-fp8.safetensors",
+    "clip": "qwen_3_4b.safetensors",
+    "vae": "flux2-vae.safetensors"
+  },
+  "pasos": 8,
+  "calidad_jpeg": 90
+}

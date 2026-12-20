@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Prueba de la extension contra un WhatsApp Web falso</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: 1rem; background: #eee; }
+    #main { background: #efeae2; border: 1px solid #ccc; display: flex; flex-direction: column; height: 520px; }
+    #main header { background: #f0f2f5; padding: 0.6rem; font-weight: 600; }
+    #conversacion { flex: 1; overflow: auto; padding: 0.6rem; }
+    .message-out { background: #d9fdd3; margin: 0.3rem 0 0.3rem auto; padding: 0.4rem 0.6rem; border-radius: 6px; max-width: 80%; white-space: pre-wrap; }
+    .message-out [data-icon] { font-size: 0.7rem; color: #667781; margin-left: 0.4rem; }
+    #main footer { background: #f0f2f5; padding: 0.5rem; display: flex; gap: 0.5rem; }
+    #main footer [contenteditable] { flex: 1; background: #fff; min-height: 1.4rem; padding: 0.4rem; border-radius: 6px; }
+    #informe { background: #fff; padding: 0.8rem; font-family: ui-monospace, monospace; font-size: 0.85rem; white-space: pre-wrap; }
+    .ok { color: #1a7f37; } .fallo { color: #cf222e; font-weight: 700; }
+    img.emoji { width: 1em; height: 1em; vertical-align: middle; }
+  </style>
+</head>
+<body>
+  <!-- Imitacion de la estructura de WhatsApp Web que usa la extension. -->
+  <div id="main">
+    <header><span dir="auto" title="Oráculo del Norte">Oráculo del Norte</span></header>
+    <div id="conversacion"></div>
+    <footer>
+      <div contenteditable="true" role="textbox" data-tab="10" aria-label="Escribe un mensaje"></div>
+      <button aria-label="Enviar" hidden><span data-icon="wds-ic-send-filled">enviar</span></button>
+    </footer>
+  </div>
+  <div id="informe">Ejecutando pruebas…</div>
+
+  <script>
+  // ---------------------------------------------------------------------
+  //  WhatsApp Web falso
+  // ---------------------------------------------------------------------
+  (function () {
+    var caja = document.querySelector("#main footer [contenteditable]");
+    var boton = document.querySelector("#main footer button");
+    var conversacion = document.getElementById("conversacion");
+    var cabecera = document.querySelector("#main header");
+    var cabeceraOriginal = cabecera.innerHTML;
+    var titulo = cabecera.querySelector("span");
+    var POR_DEFECTO = {
+      pegado: "normal",              // "normal" | "ignorar" | "doble"
+      insertar: "normal",            // "normal" | "ignorar"
+      retrasoEditorMs: 60,           // como el real: lo pegado se pinta en diferido
+      retrasoBotonMs: 80,            // y el boton de enviar aparece despues
+      comoLexical: false,            // borra con "beforeinput" y deshace el borrado nativo
+      emojiComoImagen: false,        // pinta los emoji como <img alt>
+      reemplazarAlConfirmar: false,  // sustituye la burbuja al marcarla entregada
+      sinClaseSaliente: false,       // burbujas sin la clase message-out (solo data-id)
+      horaEnTexto: false,            // el elemento de texto lleva dentro la hora, oculta
+      idComun: false,                // data-id en un contenedor comun y no en cada burbuja
+      iconoFueraDeBurbuja: false,    // el icono de estado va en la fila, fuera de la burbuja
+      errorAlEnviar: false,          // WhatsApp marca el mensaje con error
+      ackMs: 400, sinAck: false, sinBoton: false, noAparece: false,
+      // Editor de imagen
+      imagen: "pegar",               // como se abre: "pegar" | "soltar" | "ninguna"
+      retrasoAbrirMs: 120,           // aparece un momento despues de entregar el fichero
+      pieIgnoraPegado: false,        // la caja del pie no acepta lo pegado ni insertText
+      enviarDesapareceConPie: false, // el boton de enviar del editor se oculta al escribir el pie
+      pedirDescartar: false,         // al cerrar, pregunta "Descartar"
+      editorDentroDeMain: false,     // el editor se pinta dentro de #main
+      cabeceraOcultaConEditor: false // con el editor abierto, la cabecera del chat sale del DOM
+    };
+    var cfg = Object.assign({}, POR_DEFECTO);
+    var contador = 0;
+    var EMOJI = /(\p{Extended_Pictographic}\ufe0f?(?:\u200d\p{Extended_Pictographic}\ufe0f?)*)/u;
+
+    // Lo que el editor da por bueno. En modo Lexical, un borrado nativo
+    // (execCommand) que deja menos contenido se deshace volviendo a esto.
+    var modelo = { html: "", largo: 0 };
+    function largoDeCaja() { return caja.textContent.length + caja.querySelectorAll("img").length; }
+    function guardarModelo() { modelo = { html: caja.innerHTML, largo: largoDeCaja() }; }
+
+    // Texto como lo serializa el editor real: una linea por parrafo y los
+    // emoji por su alt.
+    function textoDeNodo(nodo) {
+      var t = "";
+      nodo.childNodes.forEach(function (h) {
+        if (h.nodeType === 3) t += h.nodeValue;
+        else if (h.tagName === "IMG") t += h.alt;
+        else if (h.nodeType === 1 && h.tagName !== "BR" && !h.classList.contains("hora-oculta")) t += textoDeNodo(h);
+      });
+      return t;
+    }
+    function textoDelModelo() {
+      var parrafos = caja.querySelectorAll("p");
+      return parrafos.length ? Array.prototype.map.call(parrafos, textoDeNodo).join("\n") : textoDeNodo(caja);
+    }
+
+    function actualizarBoton() {
+      boton.hidden = cfg.sinBoton || textoDelModelo().trim() === "";
+    }
+    function programarBoton() { setTimeout(actualizarBoton, cfg.retrasoBotonMs); }
+
+    function pintarTexto(destino, texto) {
+      if (!cfg.emojiComoImagen) { destino.appendChild(document.createTextNode(texto)); return; }
+      texto.split(EMOJI).forEach(function (trozo, i) {
+        if (!trozo) return;
+        if (i % 2 === 1) {
+          var img = document.createElement("img");
+          img.className = "emoji"; img.alt = trozo; img.src = "data:,";
+          destino.appendChild(img);
+        } else {
+          destino.appendChild(document.createTextNode(trozo));
+        }
+      });
+    }
+
+    // Como el editor real: el texto pegado se convierte en lineas del modelo y
+    // se pinta EN DIFERIDO, no en el mismo instante del evento.
+    caja.addEventListener("paste", function (e) {
+      e.preventDefault();
+      // Pegar un fichero abre el editor de imagen (si esta version lo hace asi).
+      if (e.clipboardData.files && e.clipboardData.files.length) {
+        if (cfg.imagen === "pegar") abrirEditor(e.clipboardData.files[0]);
+        return;
+      }
+      if (cfg.pegado === "ignorar") return;
+      var texto = e.clipboardData.getData("text/plain");
+      if (cfg.pegado === "doble") texto += texto;
+      setTimeout(function () {
+        texto.split("\n").forEach(function (linea) {
+          var p = document.createElement("p");
+          p.style.margin = "0";
+          if (linea === "") p.appendChild(document.createElement("br"));
+          else pintarTexto(p, linea);
+          caja.appendChild(p);
+        });
+        guardarModelo();
+        programarBoton();
+      }, cfg.retrasoEditorMs);
+    });
+
+    // execCommand("insertText") y ("delete") NO disparan beforeinput en Chrome:
+    // cambian el DOM y llega "input". Para simular un editor que rechaza ese
+    // texto se deshace el cambio aqui. El pegado de arriba no genera "input".
+    caja.addEventListener("input", function () {
+      if (cfg.insertar === "ignorar") {
+        caja.innerHTML = "";
+      } else if (cfg.comoLexical && largoDeCaja() < modelo.largo) {
+        // Como Lexical: un borrado del DOM que no ha hecho el editor se deshace.
+        caja.innerHTML = modelo.html;
+      }
+      guardarModelo();
+      programarBoton();
+    });
+
+    // Como Lexical: los borrados que llegan por "beforeinput" (el que manda la
+    // extension al vaciar) los aplica el editor, en diferido.
+    caja.addEventListener("beforeinput", function (e) {
+      if (!cfg.comoLexical || e.inputType.indexOf("delete") !== 0) return;
+      e.preventDefault();
+      setTimeout(function () { caja.innerHTML = ""; guardarModelo(); programarBoton(); }, cfg.retrasoEditorMs);
+    });
+
+    function crearBurbuja(id, texto, icono) {
+      var burbuja = document.createElement("div");
+      burbuja.setAttribute("data-mensaje", "");
+      if (!cfg.sinClaseSaliente) burbuja.className = "message-out";
+      if (!cfg.idComun) burbuja.setAttribute("data-id", id);
+      var sel = document.createElement("span");
+      sel.className = "selectable-text";
+      var interno = document.createElement("span");
+      pintarTexto(interno, texto);
+      sel.appendChild(interno);
+      if (cfg.horaEnTexto) {
+        var hora = document.createElement("span");
+        hora.className = "hora-oculta";
+        hora.style.display = "none";
+        hora.textContent = "20:45";
+        sel.appendChild(hora);
+      }
+      var marca = document.createElement("span");
+      marca.setAttribute("data-icon", icono);
+      marca.textContent = icono === "msg-check" ? "✓" : "🕓";
+      burbuja.appendChild(sel);
+      burbuja.appendChild(marca);
+      return burbuja;
+    }
+
+    boton.addEventListener("click", function () {
+      // Como el editor real: se envia el modelo (una linea por parrafo), no el
+      // innerText, que duplicaria los saltos entre parrafos.
+      var texto = textoDelModelo();
+      caja.innerHTML = "";
+      guardarModelo();
+      actualizarBoton();
+      if (cfg.noAparece) return;
+      contador++;
+      var id = "true_grupo_" + contador;
+      var fila = document.createElement("div");
+      fila.setAttribute("role", "row");
+      fila.appendChild(crearBurbuja(id, texto, "msg-time"));
+      // Como en la prueba real: el icono de estado fuera del elemento del texto.
+      if (cfg.iconoFueraDeBurbuja) fila.appendChild(fila.querySelector("[data-icon]"));
+      conversacion.appendChild(fila);
+      if (!cfg.sinAck) {
+        setTimeout(function () {
+          var actual = fila.querySelector("[data-mensaje]");
+          var final = cfg.errorAlEnviar ? "msg-error" : "msg-check";
+          if (cfg.reemplazarAlConfirmar) actual.replaceWith(crearBurbuja(id, texto, final));
+          else fila.querySelector("[data-icon]").setAttribute("data-icon", final);
+        }, cfg.ackMs);
+      }
+    });
+
+    // ---- Editor de imagen ----------------------------------------------
+    var main = document.getElementById("main");
+    var editor = null;
+    var cabeceraFuera = null;
+
+    main.addEventListener("dragover", function (e) { e.preventDefault(); });
+    main.addEventListener("drop", function (e) {
+      e.preventDefault();
+      if (cfg.imagen === "soltar" && e.dataTransfer.files.length) abrirEditor(e.dataTransfer.files[0]);
+    });
+
+    function lineasDe(nodo) {
+      var parrafos = nodo.querySelectorAll("p");
+      return parrafos.length ? Array.prototype.map.call(parrafos, textoDeNodo).join("\n") : textoDeNodo(nodo);
+    }
+
+    function abrirEditor(fichero) {
+      if (editor) return;
+      setTimeout(function () {
+        var raiz = document.createElement("div");
+        raiz.id = "editor-imagen";
+        raiz.style.cssText = "position:fixed; right:1rem; top:1rem; width:38%; background:#fff; border:2px solid #25d366; padding:0.6rem; z-index:5";
+        var cabezal = document.createElement("div");
+        var cerrar = document.createElement("div");
+        cerrar.setAttribute("role", "button");
+        cerrar.setAttribute("aria-label", "Cerrar");
+        cerrar.innerHTML = '<span data-icon="x">✕</span>';
+        cabezal.appendChild(cerrar);
+        var vista = document.createElement("img");
+        vista.src = URL.createObjectURL(fichero);
+        vista.style.cssText = "width:64px; height:64px; display:block";
+        var zona = document.createElement("div");
+        var pie = document.createElement("div");
+        pie.setAttribute("contenteditable", "true");
+        pie.setAttribute("role", "textbox");
+        pie.setAttribute("aria-label", "Añade un comentario");
+        pie.style.cssText = "border:1px solid #ccc; min-height:1.4rem; padding:0.3rem";
+        var enviar = document.createElement("div");
+        enviar.setAttribute("role", "button");
+        enviar.setAttribute("aria-label", "Enviar");
+        enviar.innerHTML = '<span data-icon="wds-ic-send-filled">➤</span>';
+        zona.appendChild(pie);
+        zona.appendChild(enviar);
+        raiz.appendChild(cabezal);
+        raiz.appendChild(vista);
+        raiz.appendChild(zona);
+        (cfg.editorDentroDeMain ? main : document.body).appendChild(raiz);
+        if (cfg.cabeceraOcultaConEditor) { cabeceraFuera = main.querySelector("header"); cabeceraFuera.remove(); }
+
+        pie.addEventListener("paste", function (e) {
+          e.preventDefault();
+          if (cfg.pieIgnoraPegado) return;
+          var texto = e.clipboardData.getData("text/plain");
+          setTimeout(function () {
+            texto.split("\n").forEach(function (linea) {
+              var p = document.createElement("p");
+              p.style.margin = "0";
+              if (linea === "") p.appendChild(document.createElement("br"));
+              else p.appendChild(document.createTextNode(linea));
+              pie.appendChild(p);
+            });
+            if (cfg.enviarDesapareceConPie) enviar.hidden = true;
+          }, cfg.retrasoEditorMs);
+        });
+        pie.addEventListener("input", function () { if (cfg.pieIgnoraPegado) pie.innerHTML = ""; });
+        cerrar.addEventListener("click", intentarCerrar);
+        raiz.addEventListener("keydown", function (e) { if (e.key === "Escape") intentarCerrar(); });
+        enviar.addEventListener("click", function () {
+          var textoPie = lineasDe(pie);
+          quitarEditor();
+          if (cfg.noAparece) return;
+          contador++;
+          var fila = document.createElement("div");
+          fila.setAttribute("role", "row");
+          var burbuja = crearBurbuja("true_grupo_" + contador, textoPie, "msg-time");
+          var foto = document.createElement("img");
+          foto.className = "foto-enviada";
+          foto.src = vista.src;
+          foto.style.cssText = "width:48px; height:48px; display:block";
+          burbuja.insertBefore(foto, burbuja.firstChild);
+          fila.appendChild(burbuja);
+          conversacion.appendChild(fila);
+          setTimeout(function () { var icono = fila.querySelector("[data-icon]"); if (icono) icono.setAttribute("data-icon", "msg-check"); }, cfg.ackMs);
+        });
+        editor = { raiz: raiz, pie: pie, enviar: enviar };
+      }, cfg.retrasoAbrirMs);
+    }
+
+    function intentarCerrar() {
+      if (!editor) return;
+      if (cfg.pedirDescartar && !document.getElementById("dialogo-descartar")) {
+        var dialogo = document.createElement("div");
+        dialogo.id = "dialogo-descartar";
+        dialogo.setAttribute("role", "dialog");
+        dialogo.style.cssText = "position:fixed; left:40%; top:40%; background:#fff; border:1px solid #000; padding:1rem; z-index:6";
+        dialogo.innerHTML = '<p>¿Descartar lo que no has enviado?</p><button type="button">Cancelar</button> <button type="button">Descartar</button>';
+        dialogo.querySelectorAll("button")[1].addEventListener("click", function () { dialogo.remove(); quitarEditor(); });
+        dialogo.querySelectorAll("button")[0].addEventListener("click", function () { dialogo.remove(); });
+        document.body.appendChild(dialogo);
+        return;
+      }
+      quitarEditor();
+    }
+
+    function quitarEditor() {
+      if (editor) editor.raiz.remove();
+      editor = null;
+      if (cabeceraFuera) { main.insertBefore(cabeceraFuera, main.firstChild); cabeceraFuera = null; }
+    }
+
+    window.falso = {
+      cfg: cfg,
+      editorAbierto: function () { return Boolean(editor); },
+      editor: function () { return editor; },
+      imagenes: function () { return conversacion.querySelectorAll(".foto-enviada").length; },
+      dialogoAbierto: function () { return Boolean(document.getElementById("dialogo-descartar")); },
+      cambiarChat: function (nombre) { titulo.textContent = nombre; titulo.setAttribute("title", nombre); },
+      // Sustituye la cabecera entera, para imitar otras versiones de WhatsApp Web.
+      cabecera: function (html) { cabecera.innerHTML = html; },
+      escribirUsuario: function (texto) { caja.textContent = texto; guardarModelo(); actualizarBoton(); },
+      caja: function () { return textoDelModelo(); },
+      mensajes: function () { return Array.prototype.map.call(conversacion.querySelectorAll("[data-mensaje] .selectable-text"), textoDeNodo); },
+      reiniciar: function () {
+        quitarEditor();
+        var dialogo = document.getElementById("dialogo-descartar");
+        if (dialogo) dialogo.remove();
+        conversacion.innerHTML = ""; caja.innerHTML = ""; contador = 0;
+        Object.assign(cfg, POR_DEFECTO);
+        conversacion.removeAttribute("data-id");
+        cabecera.innerHTML = cabeceraOriginal;
+        titulo = cabecera.querySelector("span");
+        this.cambiarChat("Oráculo del Norte");
+        guardarModelo();
+        actualizarBoton();
+      }
+    };
+  })();
+  </script>
+
+  <script src="/extension-whatsapp/whatsapp-dom.js"></script>
+
+  <script>
+  // ---------------------------------------------------------------------
+  //  Casos de prueba
+  // ---------------------------------------------------------------------
+  (async function () {
+    var W = window.WhatsAppDom;
+    var GRUPO = "Oráculo del Norte";
+    var rapido = { limiteEditorMs: 700, limiteBurbujaMs: 1500, limiteAckMs: 2000, limiteManualMs: 1500 };
+    var resultados = [];
+
+    async function caso(nombre, fn) {
+      window.falso.reiniciar();
+      try {
+        var detalle = await fn();
+        resultados.push({ nombre: nombre, ok: detalle === true, detalle: detalle === true ? "" : String(detalle) });
+      } catch (e) {
+        resultados.push({ nombre: nombre, ok: false, detalle: "excepcion: " + e.message });
+      }
+    }
+
+    await caso("envia al grupo correcto y espera la confirmacion de WhatsApp", async function () {
+      var r = await W.enviar(document, "Ronda 1 - Mesa 3\nAna 2-1 Bruno", GRUPO, rapido);
+      if (r.resultado !== "enviado") return JSON.stringify(r);
+      var m = window.falso.mensajes();
+      return m.length === 1 && m[0] === "Ronda 1 - Mesa 3\nAna 2-1 Bruno" ? true : "mensajes: " + JSON.stringify(m);
+    });
+
+    await caso("conserva los saltos de linea del mensaje", async function () {
+      var texto = "Emparejamientos de la ronda 2\nMesa 1: Ana - Bruno\nMesa 2: Carla - Dario\nBye: Elena";
+      var r = await W.enviar(document, texto, GRUPO, rapido);
+      return r.resultado === "enviado" && window.falso.mensajes()[0] === texto ? true : JSON.stringify(r) + " " + JSON.stringify(window.falso.mensajes());
+    });
+
+    await caso("con el editor lento, escribe el texto UNA sola vez y lo envia", async function () {
+      window.falso.cfg.retrasoEditorMs = 350;
+      var texto = "Prueba de publicación automática del Oráculo del Norte";
+      var caja = document.querySelector("#main footer [contenteditable]");
+      var maximo = 0;
+      var observador = new MutationObserver(function () { maximo = Math.max(maximo, caja.textContent.length); });
+      observador.observe(caja, { childList: true, characterData: true, subtree: true });
+      var r = await W.enviar(document, texto, GRUPO, rapido);
+      observador.disconnect();
+      if (r.resultado !== "enviado") return JSON.stringify(r);
+      if (maximo > texto.length) return "la caja llego a tener " + maximo + " caracteres: se escribio mas de una vez";
+      var m = window.falso.mensajes();
+      return m.length === 1 && m[0] === texto ? true : "mensajes: " + JSON.stringify(m);
+    });
+
+    await caso("si el texto queda duplicado en la caja, no envia, dice por que y la vacia", async function () {
+      window.falso.cfg.pegado = "doble";
+      var r = await W.enviar(document, "Comienza la ronda 2", GRUPO, rapido);
+      if (r.resultado !== "error" || r.motivo !== "no_se_pudo_escribir") return JSON.stringify(r);
+      if (!/2 veces/.test(r.detalle) || /Comienza/.test(r.detalle)) return "detalle: " + r.detalle;
+      return window.falso.caja() === "" && window.falso.mensajes().length === 0 ? true : "caja=" + JSON.stringify(window.falso.caja());
+    });
+
+    await caso("vacia la caja aunque el editor deshaga el borrado nativo (como Lexical)", async function () {
+      window.falso.cfg.pegado = "doble";
+      window.falso.cfg.comoLexical = true;
+      var r = await W.enviar(document, "Comienza la ronda 2", GRUPO, rapido);
+      if (r.motivo !== "no_se_pudo_escribir") return JSON.stringify(r);
+      return window.falso.caja() === "" && window.falso.mensajes().length === 0 ? true : "caja=" + JSON.stringify(window.falso.caja()) + " " + r.detalle;
+    });
+
+    await caso("reconoce un mensaje con emoji aunque WhatsApp los pinte como imagenes", async function () {
+      window.falso.cfg.emojiComoImagen = true;
+      var texto = "🏆 Ronda 1 terminada\n⚔️ Mesa 2: Ana 2-1 Bruno";
+      var r = await W.enviar(document, texto, GRUPO, rapido);
+      return r.resultado === "enviado" && window.falso.mensajes()[0] === texto ? true : JSON.stringify(r) + " " + JSON.stringify(window.falso.mensajes());
+    });
+
+    await caso("confirma la entrega aunque WhatsApp sustituya la burbuja al marcarla", async function () {
+      window.falso.cfg.reemplazarAlConfirmar = true;
+      var r = await W.enviar(document, "Ronda 3 - Mesa 1\nCarla 2-0 Dario", GRUPO, rapido);
+      return r.resultado === "enviado" && window.falso.mensajes().length === 1 ? true : JSON.stringify(r);
+    });
+
+    await caso("reconoce el mensaje enviado aunque las burbujas no tengan la clase message-out", async function () {
+      window.falso.cfg.sinClaseSaliente = true;
+      var r = await W.enviar(document, "Ronda 1 - Mesa 2\nElena 2-0 Fede", GRUPO, rapido);
+      return r.resultado === "enviado" ? true : JSON.stringify(r);
+    });
+
+    await caso("reconoce el mensaje enviado aunque el elemento de texto lleve la hora oculta", async function () {
+      window.falso.cfg.horaEnTexto = true;
+      var r = await W.enviar(document, "Comienza la ronda 2 de 3.\nTiempo: 50 minutos.", GRUPO, rapido);
+      if (r.resultado !== "enviado") return JSON.stringify(r);
+      return W.buscarEnviado(document, "Comienza la ronda 2 de 3.\nTiempo: 50 minutos.") ? true : "buscarEnviado no lo encuentra";
+    });
+
+    await caso("reconoce el mensaje enviado aunque el data-id sea de un contenedor comun", async function () {
+      window.falso.cfg.idComun = true;
+      document.getElementById("conversacion").setAttribute("data-id", "true_contenedor");
+      var primero = await W.enviar(document, "Primer aviso", GRUPO, rapido);
+      if (primero.resultado !== "enviado") return "primer envio: " + JSON.stringify(primero);
+      var r = await W.enviar(document, "Segundo aviso", GRUPO, rapido);
+      return r.resultado === "enviado" ? true : "segundo envio: " + JSON.stringify(r);
+    });
+
+    await caso("si no reconoce el mensaje, explica por que sin copiar el texto", async function () {
+      window.falso.cfg.noAparece = true;
+      var r = await W.enviar(document, "Mensaje que no aparecera", GRUPO, rapido);
+      if (r.motivo !== "no_aparece") return JSON.stringify(r);
+      if (/aparecera/.test(r.detalle)) return "el detalle copia el texto: " + r.detalle;
+      return /nuevos 0/.test(r.detalle) && /antes 0/.test(r.detalle) ? true : "detalle: " + r.detalle;
+    });
+
+    await caso("NO envia si el chat abierto no es el grupo", async function () {
+      window.falso.cambiarChat("Familia");
+      var r = await W.enviar(document, "Ronda 1 - Mesa 1\nA 2-0 B", GRUPO, rapido);
+      var caja = document.querySelector("#main footer [contenteditable]").innerText.trim();
+      if (r.resultado !== "no_enviado" || r.motivo !== "chat_incorrecto") return JSON.stringify(r);
+      return window.falso.mensajes().length === 0 && caja === "" ? true : "se escribio o envio algo en el chat equivocado";
+    });
+
+    await caso("NO acepta un nombre de grupo parecido pero distinto", async function () {
+      window.falso.cambiarChat("Oráculo del Norte (antiguo)");
+      var r = await W.enviar(document, "hola", GRUPO, rapido);
+      return r.motivo === "chat_incorrecto" && window.falso.mensajes().length === 0 ? true : JSON.stringify(r);
+    });
+
+    // Cabecera de las versiones actuales: el nombre va SIN title y la lista de
+    // participantes CON title. Leer el primer span[title] daba la lista.
+    var CABECERA_ACTUAL = function (nombre, participantes) {
+      return '<div title="Detalles del perfil" role="button"><img alt="" src="data:,"></div>' +
+        '<div role="button"><div><div><span dir="auto" style="min-height:0">' + nombre + '</span></div></div>' +
+        '<div><span title="' + participantes + '">' + participantes + '</span></div></div>' +
+        '<div><div role="button" title="Buscar" aria-label="Buscar"><span data-icon="search-alt"></span></div></div>';
+    };
+
+    await caso("reconoce el grupo con la cabecera actual (nombre sin title, participantes con title)", async function () {
+      window.falso.cabecera(CABECERA_ACTUAL("Oráculo del Norte", "Tú, Ana, Bruno"));
+      var r = await W.enviar(document, "Comienza la ronda 1", GRUPO, rapido);
+      return r.resultado === "enviado" && window.falso.mensajes()[0] === "Comienza la ronda 1" ? true : JSON.stringify(r);
+    });
+
+    await caso("con la cabecera actual, NO envia a otro chat aunque la lista de participantes nombre el grupo", async function () {
+      window.falso.cabecera(CABECERA_ACTUAL("Familia", "Tú, Oráculo del Norte, Ana"));
+      var r = await W.enviar(document, "Comienza la ronda 1", GRUPO, rapido);
+      return r.motivo === "chat_incorrecto" && window.falso.mensajes().length === 0 ? true : JSON.stringify(r);
+    });
+
+    await caso("reconoce un grupo con emoji en el nombre (WhatsApp pinta el emoji como imagen)", async function () {
+      window.falso.cabecera(CABECERA_ACTUAL('<img alt="🧙" src="data:,"> Oráculo del Norte', "Tú, Ana"));
+      var r = await W.enviar(document, "Hola", "🧙 Oráculo del Norte", rapido);
+      if (r.resultado !== "enviado") return JSON.stringify(r);
+      return W.esElGrupo(document, "Oráculo del Norte") === false ? true : "acepto el nombre sin el emoji";
+    });
+
+    await caso("NO pisa lo que el organizador esta escribiendo", async function () {
+      window.falso.escribirUsuario("Chicos, en 5 minutos empezamos");
+      var r = await W.enviar(document, "Ronda 1 - Mesa 1\nA 2-0 B", GRUPO, rapido);
+      var caja = document.querySelector("#main footer [contenteditable]").innerText.trim();
+      if (r.motivo !== "caja_ocupada") return JSON.stringify(r);
+      return caja === "Chicos, en 5 minutos empezamos" && window.falso.mensajes().length === 0 ? true : "texto del usuario alterado: " + caja;
+    });
+
+    await caso("si el pegado no funciona, usa insertText y verifica", async function () {
+      window.falso.cfg.pegado = "ignorar";
+      var r = await W.enviar(document, "Comienza la ronda 3 de 5.", GRUPO, rapido);
+      return r.resultado === "enviado" && window.falso.mensajes()[0] === "Comienza la ronda 3 de 5." ? true : JSON.stringify(r);
+    });
+
+    await caso("si no consigue escribir el texto exacto, no envia nada", async function () {
+      window.falso.cfg.pegado = "ignorar";
+      window.falso.cfg.insertar = "ignorar";
+      var r = await W.enviar(document, "Ronda 1 - Mesa 1\nA 2-0 B", GRUPO, rapido);
+      var caja = document.querySelector("#main footer [contenteditable]").innerText.trim();
+      if (r.resultado !== "error" || r.motivo !== "no_se_pudo_escribir") return JSON.stringify(r);
+      return window.falso.mensajes().length === 0 && caja === "" ? true : "dejo restos o envio algo";
+    });
+
+    await caso("sin boton de enviar, no envia y deja la caja limpia", async function () {
+      window.falso.cfg.sinBoton = true;
+      var r = await W.enviar(document, "hola grupo", GRUPO, rapido);
+      var caja = document.querySelector("#main footer [contenteditable]").innerText.trim();
+      return r.motivo === "sin_boton" && caja === "" && window.falso.mensajes().length === 0 ? true : JSON.stringify(r) + " caja=" + caja;
+    });
+
+    await caso("sin marca de enviado, basta con que aparezca en el chat y no bloquea la cola", async function () {
+      window.falso.cfg.sinAck = true;
+      var inicio = Date.now();
+      var r = await W.enviar(document, "Ronda 2 - Mesa 5\nX 1-1 Y", GRUPO, Object.assign({}, rapido, { limiteAckMs: 800 }));
+      var ms = Date.now() - inicio;
+      if (r.resultado !== "enviado") return JSON.stringify(r);
+      return ms < 2500 ? true : "tardo " + ms + " ms esperando una marca que no llega";
+    });
+
+    await caso("si WhatsApp marca el mensaje con error, queda incierto (no se reintentara)", async function () {
+      window.falso.cfg.errorAlEnviar = true;
+      var r = await W.enviar(document, "Ronda 2 - Mesa 7\nX 0-2 Y", GRUPO, rapido);
+      return r.resultado === "sin_confirmar" && r.motivo === "error_whatsapp" ? true : JSON.stringify(r);
+    });
+
+    await caso("lee el icono de estado aunque este fuera del elemento del texto", async function () {
+      window.falso.cfg.iconoFueraDeBurbuja = true;
+      window.falso.cfg.errorAlEnviar = true;
+      var r = await W.enviar(document, "Ronda 2 - Mesa 8\nX 2-1 Y", GRUPO, rapido);
+      return r.resultado === "sin_confirmar" && r.motivo === "error_whatsapp" ? true : "no vio el icono de la fila: " + JSON.stringify(r);
+    });
+
+    await caso("con la marca de enviado, termina en cuanto aparece (sin esperar el plazo)", async function () {
+      window.falso.cfg.ackMs = 150;
+      var inicio = Date.now();
+      var r = await W.enviar(document, "Comienza la ronda 4 de 5.", GRUPO, Object.assign({}, rapido, { limiteAckMs: 5000 }));
+      var ms = Date.now() - inicio;
+      if (r.resultado !== "enviado") return JSON.stringify(r);
+      return ms < 2500 ? true : "tardo " + ms + " ms";
+    });
+
+    await caso("si se pulsa Enviar y no aparece el mensaje, es incierto", async function () {
+      window.falso.cfg.noAparece = true;
+      var r = await W.enviar(document, "Ronda 2 - Mesa 6\nX 2-0 Y", GRUPO, rapido);
+      return r.resultado === "sin_confirmar" && r.motivo === "no_aparece" ? true : JSON.stringify(r);
+    });
+
+    await caso("detecta un mensaje ya enviado para no duplicarlo", async function () {
+      await W.enviar(document, "Ronda 4 - Mesa 2\nAna 2-0 Bruno", GRUPO, rapido);
+      var ya = W.buscarEnviado(document, "Ronda 4 - Mesa 2\nAna 2-0 Bruno");
+      var no = W.buscarEnviado(document, "Ronda 4 - Mesa 2\nAna 0-2 Bruno");
+      return ya && !no ? true : "encontrado=" + Boolean(ya) + " falso_positivo=" + Boolean(no);
+    });
+
+    await caso("modo manual: deja el texto preparado y espera a que se pulse Enviar", async function () {
+      var promesa = W.enviar(document, "Aviso manual", GRUPO, Object.assign({}, rapido, { confirmarManual: true, limiteManualMs: 3000 }));
+      await new Promise(function (r) { setTimeout(r, 800); });
+      var preparado = document.querySelector("#main footer [contenteditable]").innerText.trim();
+      if (preparado !== "Aviso manual") return "no dejo el texto preparado: " + preparado;
+      if (window.falso.mensajes().length !== 0) return "envio sin que se pulsara";
+      document.querySelector("#main footer button").click();
+      var r = await promesa;
+      return r.resultado === "enviado" ? true : JSON.stringify(r);
+    });
+
+    await caso("modo manual sin pulsar: limpia la caja y no envia", async function () {
+      var r = await W.enviar(document, "Nadie lo envia", GRUPO, Object.assign({}, rapido, { confirmarManual: true, limiteManualMs: 800 }));
+      var caja = document.querySelector("#main footer [contenteditable]").innerText.trim();
+      return r.motivo === "sin_pulsar" && caja === "" && window.falso.mensajes().length === 0 ? true : JSON.stringify(r) + " caja=" + caja;
+    });
+
+    // ---- Imagenes --------------------------------------------------------
+    function imagenDePrueba() {
+      var lienzo = document.createElement("canvas");
+      lienzo.width = 32; lienzo.height = 32;
+      var g = lienzo.getContext("2d");
+      g.fillStyle = "#b8860b"; g.fillRect(0, 0, 32, 32);
+      return { base64: lienzo.toDataURL("image/jpeg").split(",")[1], tipo: "image/jpeg", nombre: "retrato-prueba.jpg" };
+    }
+    var PIE = "Retrato de Shandalar: Ana como Serra Angel";
+    function conImagen(extra) {
+      return Object.assign({}, rapido, { imagen: imagenDePrueba(), limiteAbrirEditorMs: 800, limiteBurbujaImagenMs: 1500 }, extra || {});
+    }
+    function cajaDelChat() { return document.querySelector("#main footer [contenteditable]").innerText.trim(); }
+
+    await caso("imagen: la envia con su pie desde el editor de imagen de WhatsApp", async function () {
+      var r = await W.enviar(document, PIE, GRUPO, conImagen());
+      if (r.resultado !== "enviado") return JSON.stringify(r);
+      if (window.falso.imagenes() !== 1) return "imagenes enviadas: " + window.falso.imagenes();
+      if (window.falso.mensajes()[0] !== PIE) return "pie: " + JSON.stringify(window.falso.mensajes());
+      return !window.falso.editorAbierto() && cajaDelChat() === "" ? true : "quedo el editor abierto o texto en la caja";
+    });
+
+    await caso("imagen: si pegar no abre el editor, la suelta sobre la conversacion", async function () {
+      window.falso.cfg.imagen = "soltar";
+      var r = await W.enviar(document, PIE, GRUPO, conImagen());
+      return r.resultado === "enviado" && window.falso.imagenes() === 1 ? true : JSON.stringify(r);
+    });
+
+    await caso("imagen: si WhatsApp no abre el editor, no envia nada ni deja restos", async function () {
+      window.falso.cfg.imagen = "ninguna";
+      var r = await W.enviar(document, PIE, GRUPO, conImagen());
+      if (r.resultado !== "error" || r.motivo !== "sin_editor_de_imagen") return JSON.stringify(r);
+      if (/Serra|Ana/.test(r.detalle)) return "el detalle copia el pie: " + r.detalle;
+      return window.falso.mensajes().length === 0 && cajaDelChat() === "" ? true : "envio algo o dejo texto";
+    });
+
+    await caso("imagen: si el pie no queda escrito, cierra el editor sin enviar", async function () {
+      window.falso.cfg.pieIgnoraPegado = true;
+      var r = await W.enviar(document, PIE, GRUPO, conImagen());
+      if (r.resultado !== "error" || r.motivo !== "no_se_pudo_escribir") return JSON.stringify(r);
+      return !window.falso.editorAbierto() && window.falso.mensajes().length === 0 ? true : "editor abierto=" + window.falso.editorAbierto();
+    });
+
+    await caso("imagen: si WhatsApp pregunta antes de descartar, descarta y no envia", async function () {
+      window.falso.cfg.pieIgnoraPegado = true;
+      window.falso.cfg.pedirDescartar = true;
+      var r = await W.enviar(document, PIE, GRUPO, conImagen());
+      if (r.motivo !== "no_se_pudo_escribir") return JSON.stringify(r);
+      if (window.falso.dialogoAbierto()) return "dejo abierta la pregunta de descartar";
+      return !window.falso.editorAbierto() && window.falso.mensajes().length === 0 ? true : JSON.stringify(r);
+    });
+
+    await caso("imagen: si el boton de enviar del editor desaparece, lo cierra y no envia", async function () {
+      window.falso.cfg.enviarDesapareceConPie = true;
+      var r = await W.enviar(document, PIE, GRUPO, conImagen());
+      if (r.resultado !== "error" || r.motivo !== "sin_boton") return JSON.stringify(r);
+      return !window.falso.editorAbierto() && window.falso.mensajes().length === 0 ? true : "editor abierto=" + window.falso.editorAbierto();
+    });
+
+    await caso("imagen: NO la envia si el chat abierto no es el grupo (ni abre el editor)", async function () {
+      window.falso.cambiarChat("Familia");
+      var r = await W.enviar(document, PIE, GRUPO, conImagen());
+      await new Promise(function (ok) { setTimeout(ok, 300); });
+      if (r.resultado !== "no_enviado" || r.motivo !== "chat_incorrecto") return JSON.stringify(r);
+      return !window.falso.editorAbierto() && window.falso.mensajes().length === 0 ? true : "abrio el editor o envio algo";
+    });
+
+    await caso("imagen: con la cabecera desmontada mientras el editor esta abierto, la envia", async function () {
+      window.falso.cfg.cabeceraOcultaConEditor = true;
+      var r = await W.enviar(document, PIE, GRUPO, conImagen());
+      return r.resultado === "enviado" && window.falso.imagenes() === 1 ? true : JSON.stringify(r);
+    });
+
+    await caso("imagen: reconoce el editor aunque se pinte dentro de #main", async function () {
+      window.falso.cfg.editorDentroDeMain = true;
+      var r = await W.enviar(document, PIE, GRUPO, conImagen());
+      return r.resultado === "enviado" && window.falso.imagenes() === 1 ? true : JSON.stringify(r);
+    });
+
+    await caso("imagen: se reconoce ya enviada por su pie, para no duplicarla", async function () {
+      await W.enviar(document, PIE, GRUPO, conImagen());
+      var ya = W.buscarEnviado(document, PIE);
+      var otra = W.buscarEnviado(document, "Retrato de Shandalar: Bruno como Squire");
+      return ya && !otra ? true : "encontrada=" + Boolean(ya) + " falso_positivo=" + Boolean(otra);
+    });
+
+    await caso("imagen: si se pulsa enviar y no aparece en el chat, queda incierta", async function () {
+      window.falso.cfg.noAparece = true;
+      var r = await W.enviar(document, PIE, GRUPO, conImagen());
+      return r.resultado === "sin_confirmar" && r.motivo === "no_aparece" ? true : JSON.stringify(r);
+    });
+
+    await caso("imagen, modo manual: deja el editor preparado y espera a que se pulse Enviar", async function () {
+      var promesa = W.enviar(document, PIE, GRUPO, conImagen({ confirmarManual: true, limiteManualMs: 3000 }));
+      await new Promise(function (ok) { setTimeout(ok, 900); });
+      var ed = window.falso.editor();
+      if (!ed) return "no abrio el editor";
+      if (ed.pie.innerText.trim() !== PIE) return "no dejo el pie preparado: " + ed.pie.innerText;
+      if (window.falso.mensajes().length !== 0) return "envio sin que se pulsara";
+      ed.enviar.click();
+      var r = await promesa;
+      return r.resultado === "enviado" && window.falso.imagenes() === 1 ? true : JSON.stringify(r);
+    });
+
+    await caso("el diagnostico no expone texto de mensajes ni nombres", async function () {
+      await W.enviar(document, "Mensaje privado con nombres: Ana y Bruno", GRUPO, rapido);
+      var d = W.diagnostico(document, GRUPO);
+      var serie = JSON.stringify(d);
+      if (/Ana|Bruno|privado|Oráculo/.test(serie)) return "fuga en el diagnostico: " + serie;
+      return d.chat_abierto_es_el_grupo === true && d.caja_encontrada === true && d.mensajes_salientes_visibles === 1 ? true : serie;
+    });
+
+    var ok = resultados.filter(function (r) { return r.ok; }).length;
+    window.__resultadosDom = { ok: ok, total: resultados.length, resultados: resultados };
+    var informe = document.getElementById("informe");
+    informe.textContent = "";
+    resultados.forEach(function (r) {
+      var linea = document.createElement("div");
+      linea.className = r.ok ? "ok" : "fallo";
+      linea.textContent = (r.ok ? "ok    " : "FALLO ") + r.nombre + (r.detalle ? "  -> " + r.detalle : "");
+      informe.appendChild(linea);
+    });
+    var total = document.createElement("div");
+    total.style.marginTop = "0.8rem";
+    total.textContent = (ok === resultados.length ? "TODO CORRECTO: " : "HAY FALLOS: ") + ok + "/" + resultados.length;
+    informe.appendChild(total);
+  })();
+  </script>
+</body>
+</html>

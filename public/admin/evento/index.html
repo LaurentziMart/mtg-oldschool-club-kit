@@ -1,0 +1,1534 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Mesa de control · Oráculo del Norte</title>
+  <style>
+    :root {
+      --gold: #d9b66f; --gold-bright: #f0d38c; --parchment: #e8dcc4;
+      --ink: #2a1b0b; --wine: #692021; --wine-bright: #9b3532;
+      --coal: #131313; --leather-dark: #1b100d; --line: rgba(217, 182, 111, 0.42);
+      --ok: #2f6b3f; --danger: #7a2320; --aviso: #8a6a1f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: #eee5d3;
+      background: linear-gradient(rgba(8,8,8,0.94), rgba(8,8,8,0.94)), var(--coal);
+      font-family: Georgia, "Times New Roman", serif; font-size: 16px; line-height: 1.55;
+    }
+    a { color: var(--gold-bright); }
+    h1, h2, h3 { color: var(--gold-bright); font-weight: 600; margin: 0 0 0.6rem; }
+    h1 { font-size: 1.5rem; }
+    h2 { font-size: 1.2rem; }
+    h3 { font-size: 1.02rem; }
+    button {
+      font: inherit; cursor: pointer; border: 1px solid var(--line);
+      background: linear-gradient(#3a2415, #241209); color: var(--parchment);
+      padding: 0.6rem 1rem; border-radius: 5px; min-height: 2.75rem;
+    }
+    button:hover { filter: brightness(1.18); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: linear-gradient(var(--wine-bright), var(--wine)); border-color: var(--wine-bright); }
+    button.danger { background: linear-gradient(#a13330, var(--danger)); border-color: #a13330; }
+    button.ghost { background: transparent; }
+    button.mini { padding: 0.35rem 0.6rem; min-height: 2.2rem; font-size: 0.92rem; }
+    input, textarea, select {
+      font: inherit; width: 100%; padding: 0.55rem 0.7rem; color: var(--ink);
+      background: var(--parchment); border: 1px solid var(--line); border-radius: 5px;
+    }
+    label { display: block; margin: 0.7rem 0 0.25rem; font-size: 0.9rem; color: var(--gold); }
+    .wrap { max-width: 62rem; margin: 0 auto; padding: 1.2rem 1rem 5rem; }
+    .card {
+      border: 1px solid var(--line); border-radius: 8px; padding: 1.1rem 1.2rem;
+      background: rgba(27, 16, 13, 0.72); margin-bottom: 1.1rem;
+    }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; margin-bottom: 1.2rem; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 0.6rem; }
+    .brand .sigil {
+      display: inline-flex; align-items: center; justify-content: center; width: 2.4rem; height: 2.4rem;
+      border: 2px solid var(--line); border-radius: 50%; color: var(--gold-bright); font-weight: 700;
+    }
+    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+    .muted { color: #b8a179; font-size: 0.9rem; }
+    .hidden { display: none !important; }
+    .pill {
+      display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px;
+      font-size: 0.8rem; border: 1px solid var(--line); white-space: nowrap;
+    }
+    .pill.ok { background: rgba(47,107,63,0.35); border-color: #4e9a63; }
+    .pill.warn { background: rgba(138,106,31,0.35); border-color: #c9a23c; }
+    .pill.err { background: rgba(122,35,32,0.45); border-color: #b5514c; }
+    .pill.info { background: rgba(40,58,80,0.5); border-color: #6b8db5; }
+
+    /* Reloj */
+    .reloj { font-size: 2.6rem; font-variant-numeric: tabular-nums; color: var(--gold-bright); line-height: 1.1; }
+    .reloj.agotado { color: #e08a84; }
+
+    /* Mesas */
+    .mesa {
+      border: 1px solid var(--line); border-left-width: 5px; border-radius: 6px;
+      padding: 0.7rem 0.85rem; margin-bottom: 0.6rem; background: rgba(10,8,7,0.45);
+    }
+    .mesa.jugando { border-left-color: #6b8db5; }
+    .mesa.esperando_confirmacion { border-left-color: #c9a23c; }
+    .mesa.confirmada { border-left-color: #4e9a63; }
+    .mesa.disputa { border-left-color: #b5514c; background: rgba(70,20,18,0.35); }
+    .mesa.bye { border-left-color: #7a6a55; }
+    .mesa.anulada { border-left-color: #555; opacity: 0.7; }
+    .mesa__cab { display: flex; justify-content: space-between; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; }
+    .mesa__num { font-size: 1.05rem; color: var(--gold-bright); font-weight: 600; }
+    .mesa__jug { margin: 0.35rem 0; font-size: 1.05rem; }
+    .mesa__marcador { color: var(--gold-bright); font-weight: 700; }
+
+    /* Editor de resultado */
+    .editor { margin-top: 0.7rem; padding-top: 0.7rem; border-top: 1px dashed var(--line); }
+    .opciones { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+    .opciones button.sel { background: linear-gradient(var(--gold), #b8934e); color: var(--ink); border-color: var(--gold-bright); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
+    th, td { text-align: left; padding: 0.4rem 0.45rem; border-bottom: 1px solid rgba(217,182,111,0.18); }
+    th { color: var(--gold); font-weight: 600; }
+    /* Sin nowrap, "V-E-D" y "1-0-0" se parten por los guiones y cada fila
+       ocupa el triple de alto en un movil. */
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .tabla-scroll { overflow-x: auto; }
+
+    .aviso {
+      border-left: 4px solid var(--aviso); background: rgba(138,106,31,0.18);
+      padding: 0.6rem 0.8rem; border-radius: 4px; margin-bottom: 0.5rem; font-size: 0.93rem;
+    }
+    .aviso.err { border-left-color: #b5514c; background: rgba(122,35,32,0.25); }
+    .estado {
+      position: fixed; left: 50%; transform: translateX(-50%); bottom: 1rem; z-index: 50;
+      padding: 0.7rem 1.1rem; border-radius: 6px; border: 1px solid var(--line);
+      background: #1b100d; max-width: 92vw; display: none;
+    }
+    .estado.show { display: block; }
+    .estado.ok { border-color: #4e9a63; }
+    .estado.err { border-color: #b5514c; }
+    .rondas-nav { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    /* Pestanas principales */
+    .pestanas { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1.1rem; }
+    .pestanas button { flex: 1 1 5.5rem; }
+    .pestanas button.active { background: linear-gradient(var(--gold), #b8934e); color: var(--ink); border-color: var(--gold-bright); font-weight: 600; }
+    /* Inscripcion */
+    .check { display: flex; gap: 0.6rem; align-items: flex-start; color: var(--parchment); font-size: 0.98rem; margin: 0.9rem 0 0.4rem; }
+    .check input { width: 1.3rem; height: 1.3rem; margin: 0.15rem 0 0; flex: none; }
+    .boton-foto {
+      display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.5rem 1rem;
+      border: 1px dashed var(--gold); border-radius: 5px; color: var(--gold-bright); cursor: pointer; margin: 0.3rem 0;
+      font-size: 1rem;
+    }
+    .foto-preview { max-width: 12rem; border-radius: 6px; border: 1px solid var(--line); margin: 0.5rem 0; display: block; }
+    /* Retratos */
+    .cz-fotos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.35rem; }
+    .cz-fotos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 5px; border: 1px solid var(--line); background: #1b100d; display: block; cursor: zoom-in; }
+    .cz-ficha.votado { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+    .cz-visor { position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 1rem; cursor: zoom-out; }
+    .cz-visor img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .rt-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.7rem; }
+    .rt-ficha { border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem; display: grid; gap: 0.35rem; align-content: start; }
+    .rt-imagen { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 5px; border: 1px solid var(--line); background: #1b100d; display: block; }
+    .rt-hueco { width: 100%; aspect-ratio: 1; border-radius: 5px; border: 1px dashed var(--line); display: flex; align-items: center; justify-content: center; text-align: center; padding: 0.5rem; color: var(--gold); font-size: 0.9rem; }
+    .rt-ficha .row { gap: 0.35rem; }
+    .rt-galeria { display: grid; grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap: 0.4rem; margin-top: 0.2rem; }
+    .rt-mini { margin: 0; }
+    .rt-mini img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); background: #1b100d; display: block; }
+    .rt-mini.suyo img { border-color: var(--gold-bright); box-shadow: 0 0 6px rgba(240, 211, 140, 0.6); }
+    .rt-mini figcaption { font-size: 0.72rem; color: var(--gold); text-align: center; line-height: 1.15; margin-top: 0.15rem; }
+    .rt-imagen, .rt-mini img { cursor: zoom-in; }
+    /* Visor del retrato */
+    .rt-visor { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.88); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+    .rt-visor-caja { max-width: min(92vw, 34rem); display: grid; gap: 0.6rem; justify-items: center; }
+    .rt-visor-caja img { max-width: 100%; max-height: 68vh; border-radius: 8px; border: 1px solid var(--line); background: #1b100d; }
+    .rt-visor-pie { font-family: Georgia, serif; font-size: 1.1rem; color: var(--gold-bright); text-align: center; }
+    .qr-caja { background: #fff; border-radius: 10px; padding: 0.8rem; display: flex; justify-content: center; margin: 0.8rem auto; max-width: 22rem; }
+    .qr-caja canvas { width: 100% !important; height: auto !important; max-width: 20rem; image-rendering: pixelated; }
+    .jugador { display: flex; gap: 0.7rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid rgba(217,182,111,0.16); }
+    .jugador img, .jugador .sin-foto {
+      width: 2.8rem; height: 2.8rem; border-radius: 50%; object-fit: cover; flex: none; border: 1px solid var(--line);
+    }
+    .jugador .sin-foto { display: inline-flex; align-items: center; justify-content: center; color: #7d6b52; font-size: 0.75rem; }
+    .jugador .datos { flex: 1; min-width: 0; }
+    .jugador .datos strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rejilla-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0 0.7rem; }
+    /* Lista de eventos */
+    .fila-evento { display: flex; gap: 0.7rem; align-items: center; padding: 0.65rem 0; border-bottom: 1px solid rgba(217,182,111,0.16); flex-wrap: wrap; }
+    .fila-evento .datos { flex: 1; min-width: 12rem; }
+    .fila-evento .datos strong { display: block; color: var(--gold-bright); }
+    .fila-evento.apagada { opacity: 0.7; }
+    .jugador { flex-wrap: wrap; }
+    .jugador .acciones { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+    .editor-jugador { flex-basis: 100%; border-top: 1px dashed var(--line); margin-top: 0.4rem; padding-top: 0.2rem; }
+    .rondas-nav button.active { background: linear-gradient(var(--gold), #b8934e); color: var(--ink); border-color: var(--gold-bright); }
+    /* Sobre el dorado de la ronda activa, el gris del contador no se lee. */
+    .rondas-nav button.active .muted { color: rgba(42, 27, 11, 0.78); }
+    /* Instalar la extension en otro portatil */
+    details.instalar { margin-top: 0.9rem; border-top: 1px dashed var(--line); padding-top: 0.7rem; }
+    details.instalar summary { cursor: pointer; color: var(--gold-bright); }
+    details.instalar ol { margin: 0.6rem 0 0.4rem; padding-left: 1.3rem; }
+    details.instalar li { margin-bottom: 0.45rem; }
+    details.instalar code { background: rgba(0,0,0,0.35); padding: 0 0.3rem; border-radius: 3px; font-size: 0.9em; }
+    a.boton-descarga {
+      display: inline-flex; align-items: center; min-height: 2.2rem; padding: 0.35rem 0.8rem; border-radius: 5px;
+      background: linear-gradient(var(--wine-bright), var(--wine)); border: 1px solid var(--wine-bright);
+      color: var(--parchment); text-decoration: none;
+    }
+    /* Quiz */
+    .qz-arte { width: 2.8rem; height: 2rem; object-fit: cover; border-radius: 3px; border: 1px solid var(--line); vertical-align: middle; margin-right: 0.45rem; }
+    .qz-nivel { padding: 0.55rem 0; border-bottom: 1px solid rgba(217,182,111,0.16); }
+    .qz-nivel:last-child { border-bottom: none; }
+    .qz-personajes { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; margin-top: 0.35rem; }
+    .qz-muestra { margin: 0; padding-left: 1.3rem; }
+    .qz-muestra li { margin-bottom: 0.6rem; }
+    .qz-muestra .ops { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; color: #b8a179; font-size: 0.92rem; }
+    .qz-muestra-arte { display: block; width: 14rem; max-width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); margin: 0.2rem 0 0.4rem; }
+    .qz-muestra-cita { margin: 0.3rem 0; padding-left: 0.7rem; border-left: 2px solid var(--line); color: #b8a179; font-style: italic; white-space: pre-line; }
+    .qz-muestra .ok { color: #9fd3ac; font-weight: 600; }
+    /* Clasificacion final */
+    .card-final { border-color: var(--gold); }
+    .campeon { font-size: 1.25rem; color: var(--gold-bright); margin: 0 0 0.7rem; }
+    tr.cuadro td { color: var(--parchment); }
+    .semilla { color: #b8a179; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <span class="sigil">ON</span>
+        <div>
+          <h1 style="margin:0">Mesa de control</h1>
+          <div class="muted" id="cab-evento">Cargando...</div>
+        </div>
+      </div>
+      <div class="row">
+        <button class="ghost mini hidden" id="btn-eventos">Eventos</button>
+        <button class="ghost mini" id="btn-refrescar">Refrescar</button>
+        <a href="/admin/" class="pill">Panel web</a>
+      </div>
+    </div>
+
+    <section id="vista-login" class="card hidden">
+      <h2>Acceso del organizador</h2>
+      <p class="muted">Usa las mismas credenciales que el panel de la web.</p>
+      <form id="form-login">
+        <label for="usuario">Usuario</label>
+        <input id="usuario" autocomplete="username">
+        <label for="clave">Contraseña</label>
+        <input id="clave" type="password" autocomplete="current-password">
+        <div class="row" style="margin-top:0.9rem"><button class="primary" type="submit">Entrar</button></div>
+      </form>
+      <div id="login-error" class="aviso err hidden"></div>
+    </section>
+
+    <div id="vista-panel" class="hidden">
+      <section id="card-eventos" class="card hidden">
+        <div class="row" style="justify-content:space-between; margin-bottom:0.3rem">
+          <h2 style="margin:0">Eventos</h2>
+          <button type="button" class="primary mini" id="btn-nuevo-evento">Nuevo evento</button>
+        </div>
+        <div id="lista-eventos"><p class="muted">Cargando…</p></div>
+        <div class="row" style="margin-top:0.6rem"><button type="button" class="ghost mini hidden" id="btn-ver-archivados"></button></div>
+        <div id="lista-archivados" class="hidden"></div>
+      </section>
+
+      <section id="sin-evento" class="card hidden">
+        <h2>Nuevo evento</h2>
+        <p class="muted">Todo se puede cambiar después. Al crearlo ya puedes inscribir jugadores; las rondas se generan cuando estén todos.</p>
+        <form id="form-evento">
+          <label for="ev-f-web">Evento de la web (opcional)</label>
+          <select id="ev-f-web"><option value="">Ninguno</option></select>
+          <div class="muted">Si la gente se apuntó a este evento en la web, tendrás su lista a mano al inscribirles.</div>
+          <label for="ev-f-nombre">Nombre</label>
+          <input id="ev-f-nombre" required maxlength="160" value="Shandalar Event">
+          <div class="rejilla-form">
+            <div><label for="ev-f-fecha">Fecha</label><input id="ev-f-fecha" type="date" value="2026-12-21"></div>
+            <div><label for="ev-f-direccion">Lugar</label><input id="ev-f-direccion" maxlength="300"></div>
+          </div>
+          <div class="rejilla-form">
+            <div><label for="ev-f-rondas">Rondas suizas</label><input id="ev-f-rondas" type="number" min="1" max="12" value="5"></div>
+            <div><label for="ev-f-minutos">Minutos por ronda</label><input id="ev-f-minutos" type="number" min="5" max="240" value="50"></div>
+            <div><label for="ev-f-corte">Top</label><input id="ev-f-corte" type="number" min="0" max="32" value="8"></div>
+            <div><label for="ev-f-max">Máx. jugadores</label><input id="ev-f-max" type="number" min="2" max="512" value="30"></div>
+          </div>
+          <div class="row" style="margin-top:0.9rem">
+            <button class="primary" type="submit">Crear evento</button>
+            <button class="ghost" type="button" id="btn-cancelar-evento">Cancelar</button>
+          </div>
+        </form>
+      </section>
+
+      <div id="vista-evento" class="hidden">
+      <section class="card" id="card-resumen">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <h2 id="ev-nombre">-</h2>
+            <div class="muted" id="ev-detalle">-</div>
+          </div>
+          <div class="row">
+            <span class="pill info" id="ev-estado">-</span>
+            <span class="pill" id="ev-jugadores">-</span>
+          </div>
+        </div>
+        <div class="row" id="ev-acciones" style="margin-top:0.8rem"></div>
+      </section>
+
+      <div class="pestanas hidden" id="pestanas">
+        <button type="button" data-tab="inscripcion">Inscripción</button>
+        <button type="button" data-tab="torneo">Torneo</button>
+        <button type="button" data-tab="whatsapp">WhatsApp</button>
+        <button type="button" data-tab="notificaciones">Notificaciones</button>
+        <button type="button" data-tab="quiz">Quiz</button>
+        <button type="button" data-tab="retratos">Retratos</button>
+        <button type="button" data-tab="mazos">Mazos</button>
+        <button type="button" data-tab="concurso">Concurso</button>
+      </div>
+
+      <div id="tab-inscripcion" class="hidden">
+        <section class="card" id="card-listado">
+          <h2>Listado para los jugadores</h2>
+          <p class="muted" style="margin-top:0">Un enlace con la lista de inscritos para mandar al grupo. Cada jugador ve los nombres y puede poner o cambiar su teléfono, siempre con el prefijo de su país. Nadie ve los teléfonos. Los que pone un jugador salen marcados «(lo puso el jugador)» en Inscritos: compruébalos antes de mandarles su enlace.</p>
+          <div id="ls-inactivo">
+            <button type="button" class="primary" id="ls-compartir">Compartir listado con los jugadores</button>
+          </div>
+          <div id="ls-activo" class="hidden">
+            <input id="ls-enlace" readonly onclick="this.select()">
+            <div class="row" style="margin-top:0.5rem">
+              <button type="button" class="mini" id="ls-whatsapp">Enviar por WhatsApp</button>
+              <button type="button" class="mini ghost" id="ls-copiar">Copiar enlace</button>
+              <button type="button" class="mini ghost" id="ls-abrir">Ver el listado</button>
+            </div>
+            <div class="row" style="margin-top:0.5rem">
+              <button type="button" class="mini ghost" id="ls-nuevo">Cambiar el enlace</button>
+              <button type="button" class="mini ghost" id="ls-dejar">Dejar de compartir</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" id="card-alta">
+          <h2>Inscribir jugador</h2>
+          <form id="form-alta" autocomplete="off">
+            <label for="alta-nombre">Nombre</label>
+            <input id="alta-nombre" required maxlength="120">
+            <label for="alta-alias">Alias (opcional)</label>
+            <input id="alta-alias" maxlength="80">
+            <label for="alta-telefono">Teléfono (opcional, para enviarle su enlace por WhatsApp)</label>
+            <input id="alta-telefono" type="tel" inputmode="tel" maxlength="20" placeholder="600 123 456">
+            <div class="muted">Se guarda en su ficha, solo para la mesa de control. Sin prefijo se entiende un número español.</div>
+            <label for="alta-email">Email (opcional)</label>
+            <input id="alta-email" type="email" inputmode="email" maxlength="200" placeholder="el mismo con el que se apuntó a otros eventos">
+            <div class="muted">Con el mismo email o teléfono que en otros eventos, desde un solo enlace ve todos sus eventos.</div>
+            <label class="check"><input type="checkbox" id="alta-consiente"> <span>Acepta que se le haga una foto para el photocall y para su retrato de Shandalar con IA (opcional)</span></label>
+            <div id="bloque-foto" class="hidden">
+              <label class="check" style="margin-top:0.2rem"><input type="checkbox" id="alta-compartir"> <span>Y que su retrato se publique en el grupo de WhatsApp del evento</span></label>
+              <div class="row">
+                <button type="button" class="boton-foto" id="alta-hacer-foto">Hacer foto</button>
+                <button type="button" class="boton-foto" id="alta-subir-foto">Subir desde archivo</button>
+              </div>
+              <input type="file" accept="image/*" id="alta-foto" class="hidden">
+              <img id="alta-preview" class="foto-preview hidden" alt="Vista previa de la foto">
+              <div class="row"><button type="button" id="alta-quitar-foto" class="ghost mini hidden">Quitar foto</button></div>
+              <div class="muted">La foto solo se usa para reconocer caras en el photocall y para pintar su retrato cuando termine el quiz. Nunca para entrar.</div>
+            </div>
+            <div class="row" style="margin-top:1rem"><button class="primary" type="submit" id="btn-alta">Inscribir y mostrar su QR</button></div>
+          </form>
+        </section>
+
+        <section class="card hidden" id="card-qr">
+          <h2 id="qr-nombre">-</h2>
+          <p style="margin:0">Que lo escanee <strong>ahora</strong> con la cámara de su móvil.</p>
+          <div class="qr-caja"><canvas id="qr-canvas" width="320" height="320"></canvas></div>
+          <div class="muted" id="qr-foto-estado"></div>
+          <label for="qr-telefono">Enviarle el enlace por WhatsApp</label>
+          <div class="row">
+            <input id="qr-telefono" type="tel" inputmode="tel" maxlength="20" placeholder="Teléfono, p. ej. 600 123 456" style="flex:1; min-width:10rem">
+            <button type="button" class="mini" id="qr-whatsapp">Abrir WhatsApp con su enlace</button>
+          </div>
+          <div class="muted">Se abre el chat con el mensaje escrito; lo envías tú. Sin prefijo se entiende un número español.</div>
+          <div class="row" style="margin-top:0.6rem">
+            <button type="button" class="primary" id="qr-siguiente">Siguiente jugador</button>
+            <button type="button" class="ghost mini" id="qr-copiar">Copiar enlace</button>
+          </div>
+          <p class="muted" style="margin-bottom:0">Si se pierde o no lo escanea, genera un QR nuevo desde la lista: el anterior dejará de valer.</p>
+        </section>
+
+
+        <section class="card">
+          <div class="row" style="justify-content:space-between; margin-bottom:0.4rem">
+            <h2 style="margin:0">Inscritos</h2>
+            <div class="row">
+              <span class="muted" id="jugadores-cuenta"></span>
+              <button type="button" class="ghost mini" id="btn-aforo" title="Cambiar cuántos jugadores caben en este evento">Tope: -</button>
+            </div>
+          </div>
+          <div id="lista-jugadores"><p class="muted">Todavía no hay nadie inscrito.</p></div>
+          <input type="file" accept="image/*" id="lista-foto" class="hidden">
+        </section>
+
+        <!-- Al final: con muchos apuntados es una lista larga y estorbaba para llegar a Inscritos. -->
+        <section class="card" id="card-web">
+          <div class="row" style="justify-content:space-between; margin-bottom:0.3rem">
+            <h2 style="margin:0">Apuntados en la web</h2>
+            <span class="muted" id="web-cuenta"></span>
+          </div>
+          <div id="web-sin-enlace" class="hidden">
+            <p class="muted" style="margin-top:0">Si la gente se apuntó en la web del club, enlaza aquí ese evento: tendrás su lista a mano y al llegar solo tendrás que pulsar «Inscribir».</p>
+            <div class="row">
+              <select id="web-evento" style="flex:1; min-width:12rem"><option value="">Elige el evento de la web…</option></select>
+              <button type="button" class="mini" id="web-enlazar">Enlazar</button>
+            </div>
+          </div>
+          <div id="web-con-enlace" class="hidden">
+            <div class="muted" id="web-titulo"></div>
+            <p class="muted" style="margin:0.4rem 0">«Añadir» los pasa a Inscritos, sin darles acceso todavía. Luego, desde su ficha, completas teléfono y foto y le mandas su enlace. Quien no venga el día del evento, retíralo antes de generar la ronda 1.</p>
+            <div class="row"><button type="button" class="mini" id="web-anadir-todos">Añadir a todos los confirmados</button></div>
+            <input id="web-buscar" type="search" placeholder="Buscar por nombre o email" style="margin:0.5rem 0" autocomplete="off">
+            <div id="web-lista"></div>
+            <div class="row" style="margin-top:0.5rem"><button type="button" class="ghost mini" id="web-cambiar">Cambiar o quitar el evento de la web</button></div>
+          </div>
+        </section>
+      </div>
+
+      <div id="tab-whatsapp" class="hidden">
+        <section class="card">
+          <h2>WhatsApp</h2>
+          <p class="muted" style="margin-top:0">Los mensajes salen desde <strong>tu propio WhatsApp Web</strong> con la extensión de Chrome, solo con el grupo abierto. Si WhatsApp falla, el torneo sigue exactamente igual.</p>
+          <p class="muted" style="margin-top:0.4rem"><strong>Desde el móvil, sin portátil:</strong> la extensión no publica nada, pero en la pestaña Torneo tienes «Compartir emparejamientos», «Compartir resultados» y «Compartir» en las clasificaciones, y aquí abajo «Compartir por WhatsApp» para el aviso suelto. Preparan la imagen y el texto y abren la hoja de compartir del móvil: eliges WhatsApp y el grupo.</p>
+          <label class="check"><input type="checkbox" id="wa-activo"> <span>Publicar en el grupo (resultados, emparejamientos, inicio de ronda, avisos de tiempo y clasificación final)</span></label>
+          <label class="check"><input type="checkbox" id="wa-silencioso"> <span>Modo silencioso: guardar los mensajes sin enviarlos</span></label>
+          <label class="check"><input type="checkbox" id="wa-tiempo"> <span>Avisos automáticos del tiempo que queda de ronda (y otro al acabarse)</span></label>
+          <div class="row" id="wa-tiempo-opciones" style="margin:0 0 0.4rem 1.9rem">
+            <span class="muted">Cada</span>
+            <input type="number" id="wa-tiempo-cada" min="0" max="60" step="1" style="width:4.5rem" aria-label="Avisar cada tantos minutos">
+            <span class="muted">min, y minuto a minuto en los últimos</span>
+            <input type="number" id="wa-tiempo-ultimos" min="0" max="15" step="1" style="width:4.5rem" aria-label="Minutos finales con aviso cada minuto">
+            <span class="muted">min</span>
+          </div>
+          <label class="check"><input type="checkbox" id="wa-quiz"> <span>Crónica del quiz de cada jugador al terminarlo (los retratos se configuran en la pestaña Retratos)</span></label>
+          <div id="wa-extension" class="aviso" style="margin-top:0.8rem">Comprobando la extensión…</div>
+          <div class="row" style="margin-top:0.6rem">
+            <button type="button" id="wa-vincular" class="mini">Vincular extensión</button>
+            <button type="button" id="wa-desvincular" class="mini ghost hidden">Desvincular</button>
+          </div>
+          <div id="wa-codigo" class="hidden" style="margin-top:0.8rem">
+            <div class="aviso">Pega estos dos datos en la extensión <strong>ahora</strong>: el código no se puede volver a consultar.</div>
+            <label for="wa-codigo-servidor">Web del club</label>
+            <input id="wa-codigo-servidor" readonly>
+            <label for="wa-codigo-valor">Código de vinculación</label>
+            <input id="wa-codigo-valor" readonly>
+            <div class="row" style="margin-top:0.5rem"><button type="button" class="mini" id="wa-copiar-codigo">Copiar código</button><button type="button" class="mini ghost" id="wa-ocultar-codigo">Ya lo he pegado</button></div>
+          </div>
+          <div id="wa-version" class="aviso err hidden" style="margin-top:0.8rem"></div>
+          <details class="instalar" id="wa-instalar">
+            <summary>Instalar la extensión en otro portátil</summary>
+            <ol>
+              <li><a class="boton-descarga" id="wa-descargar" href="/api/evento/admin/extension" download>Descargar la extensión</a> <span class="muted" id="wa-descarga-info"></span></li>
+              <li>Descomprime el ZIP y guarda la carpeta <code>oraculo-whatsapp</code> en un sitio fijo, por ejemplo en Documentos.</li>
+              <li>En Chrome, escribe <code>chrome://extensions</code> en la barra de direcciones y activa <strong>Modo de desarrollador</strong> (arriba a la derecha).</li>
+              <li><strong>Cargar descomprimida</strong> y elige la carpeta <code>oraculo-whatsapp</code>. Fíjala en la barra (icono del puzle, chincheta).</li>
+              <li>Abre WhatsApp Web en ese Chrome (si ya estaba abierto, recarga la pestaña) y deja abierto el grupo.</li>
+              <li>Aquí arriba, <strong>Vincular extensión</strong> (o «Generar código nuevo»): pega en la extensión la web del club, el código y el nombre exacto del grupo, pulsa Guardar, acepta el permiso y activa «Publicar en el grupo».</li>
+            </ol>
+            <p class="muted">Publica una sola extensión a la vez: al generar un código nuevo, la del otro portátil deja de publicar. Para actualizarla, copia los ficheros nuevos dentro de la misma carpeta, pulsa recargar en <code>chrome://extensions</code> y recarga WhatsApp Web; así no hay que volver a vincularla.</p>
+          </details>
+        </section>
+
+        <section class="card">
+          <h2>Aviso al grupo</h2>
+          <label for="wa-aviso-texto">Texto</label>
+          <textarea id="wa-aviso-texto" rows="3" maxlength="2000" style="min-height:5rem" placeholder="Por ejemplo: pausa de 10 minutos para comer"></textarea>
+          <div class="row" style="margin-top:0.6rem">
+            <button type="button" class="primary mini" id="wa-aviso">Enviar aviso</button>
+            <button type="button" class="mini" id="wa-aviso-tiempo">Avisar del tiempo que queda</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="row" style="justify-content:space-between; margin-bottom:0.4rem">
+            <h2 style="margin:0">Cola de mensajes</h2>
+            <span class="muted" id="wa-cuentas"></span>
+          </div>
+          <div id="wa-cola"><p class="muted">Sin mensajes todavía.</p></div>
+        </section>
+      </div>
+
+      <div id="tab-notificaciones" class="hidden">
+        <section class="card">
+          <h2>Notificaciones en el móvil</h2>
+          <p class="muted" style="margin-top:0">Cada jugador las activa desde su pantalla personal la primera vez que entra. Salen solas al publicar los emparejamientos (cada uno recibe <strong>su mesa y su rival</strong>), al arrancar el reloj, con los avisos de tiempo (los programa la extensión de WhatsApp mientras está abierta) y con la clasificación final, en el idioma de cada jugador. En iPhone solo funcionan con la web añadida a la pantalla de inicio (iOS 16.4 o posterior).</p>
+          <div id="nt-estado" class="aviso">Cargando…</div>
+          <label class="check" style="margin-top:0.6rem"><input type="checkbox" id="nt-automaticas"> <span>Avisos automáticos del torneo (emparejamientos, inicio de ronda, tiempo y clasificación final)</span></label>
+        </section>
+
+        <section class="card">
+          <h2>Aviso a todos los jugadores</h2>
+          <p class="muted" style="margin-top:0">Llega a quienes tengan las notificaciones activadas, con el mismo texto para todos los idiomas.</p>
+          <label for="nt-titulo">Título</label>
+          <input id="nt-titulo" maxlength="80" placeholder="Oráculo del Norte">
+          <label for="nt-texto">Texto</label>
+          <textarea id="nt-texto" rows="3" maxlength="300" style="min-height:5rem" placeholder="Por ejemplo: pausa de 10 minutos para comer"></textarea>
+          <div class="row" style="margin-top:0.6rem">
+            <button type="button" class="primary mini" id="nt-enviar">Enviar notificación</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Jugadores con notificaciones</h2>
+          <div class="tabla-scroll"><table id="nt-tabla"><tbody><tr><td class="muted">Cargando…</td></tr></tbody></table></div>
+        </section>
+      </div>
+
+      <div id="tab-quiz" class="hidden">
+        <section class="card">
+          <div class="row" style="justify-content:space-between; margin-bottom:0.6rem">
+            <h2 style="margin:0">Ranking del quiz</h2>
+            <span class="muted" id="qz-cuenta"></span>
+          </div>
+          <div class="tabla-scroll"><table id="qz-tabla"><tbody><tr><td class="muted">Cargando…</td></tr></tbody></table></div>
+          <p class="muted" style="margin:0.6rem 0 0">Primero quien más acierta; a igualdad de aciertos, quien tardó menos. Se actualiza solo mientras tienes la pestaña abierta. «Reabrir» anula el intento (queda en la auditoría) y el jugador lo repite con enigmas nuevos.</p>
+        </section>
+
+        <section class="card">
+          <h2>Quiz de enigmas</h2>
+          <p class="muted" style="margin-top:0">Como los enigmas de Shandalar: diez preguntas al azar sobre cartas del repertorio del juego (fuerza, resistencia, coste y habilidades). Se cronometra, cada jugador lo hace una vez, solo ve sus aciertos al final y recibe un personaje según ellos.</p>
+          <label class="check"><input type="checkbox" id="qz-abierto"> <span>Quiz abierto para los jugadores</span></label>
+          <div class="muted hidden" id="qz-espera">Los jugadores lo verán cuando inicies el evento: durante la inscripción no aparece.</div>
+          <div class="row" style="margin-top:0.4rem">
+            <button type="button" class="mini" id="qz-muestra">Ver 10 enigmas de ejemplo</button>
+          </div>
+          <div id="qz-ejemplo" class="hidden" style="margin-top:0.8rem"></div>
+        </section>
+
+        <section class="card">
+          <h2>Niveles y personajes</h2>
+          <div id="qz-niveles"></div>
+        </section>
+      </div>
+
+      <div id="tab-retratos" class="hidden">
+        <section class="card">
+          <h2>Retratos de Shandalar</h2>
+          <p class="muted" style="margin-top:0">Al terminar el quiz, el generador de este portátil pinta la foto de cada jugador como la criatura que le ha tocado, con ComfyUI. El jugador lo ve en su móvil y, si lo ha aceptado, sale en el grupo de WhatsApp con su pie de foto. Sin foto con consentimiento no se pinta nada.</p>
+          <div id="rt-generador" class="aviso">Comprobando el generador…</div>
+          <div class="row" style="margin-top:0.6rem">
+            <button type="button" id="rt-vincular" class="mini">Vincular generador</button>
+            <button type="button" id="rt-desvincular" class="mini ghost hidden">Desvincular</button>
+          </div>
+          <div id="rt-codigo" class="hidden" style="margin-top:0.8rem">
+            <div class="aviso">Pega estos dos datos en <code>agente-retratos/config.local.json</code> <strong>ahora</strong>: el código no se puede volver a consultar. Sirve para todos los eventos: no hay que repetirlo en el próximo.</div>
+            <label for="rt-codigo-servidor">Web del club</label>
+            <input id="rt-codigo-servidor" readonly>
+            <label for="rt-codigo-valor">Código del generador</label>
+            <input id="rt-codigo-valor" readonly>
+            <div class="row" style="margin-top:0.5rem"><button type="button" class="mini" id="rt-copiar-codigo">Copiar código</button><button type="button" class="mini ghost" id="rt-ocultar-codigo">Ya lo he pegado</button></div>
+          </div>
+          <label class="check"><input type="checkbox" id="rt-activos"> <span>Pintar el retrato de cada jugador al terminar el quiz (o al subir su foto después)</span></label>
+          <label class="check"><input type="checkbox" id="rt-whatsapp"> <span>Publicar los retratos en el grupo de WhatsApp (solo los de quien lo haya aceptado)</span></label>
+          <label class="check"><input type="checkbox" id="rt-revision"> <span>Revisarlos yo antes: no salen al grupo hasta que pulse «Enviar al grupo»</span></label>
+          <div class="row" style="margin-top:0.6rem">
+            <button type="button" class="mini primary" id="rt-compartir" title="Prepara los retratos y los manda juntos con la hoja de compartir del móvil: ahí eliges WhatsApp y el grupo o el chat.">Compartir por WhatsApp</button>
+            <span class="muted" id="rt-compartir-aviso"></span>
+          </div>
+          <div class="row" style="margin-top:0.6rem">
+            <span class="muted" id="rt-cuentas"></span>
+            <button type="button" class="mini" id="rt-pedir">Pedir los que falten</button>
+            <button type="button" class="mini" id="rt-pregenerar">Pintar todos por adelantado</button>
+            <button type="button" class="mini ghost" id="rt-repintar-uno" title="Repinta UN retrato para ver cómo queda antes de lanzar el resto.">Repintar uno (prueba)</button>
+            <button type="button" class="mini ghost" id="rt-repintar" title="Vuelve a pintar los retratos que ya están hechos, con el prompt y los pasos de ahora.">Repintar todos</button>
+          </div>
+          <details class="instalar">
+            <summary>Cómo arrancar el generador en el portátil</summary>
+            <ol>
+              <li>Arranca ComfyUI (<code>C:\ai\ComfyUI\start_comfyui.bat</code>) y comprueba que tiene los modelos de FLUX.2 [klein] que indica <code>agente-retratos/LEEME.md</code>.</li>
+              <li>Solo la primera vez: pulsa «Vincular generador» y pega la web y el código en <code>agente-retratos/config.local.json</code>. Vale para todos los eventos.</li>
+              <li>Doble clic en <code>C:\ai\web_oraculo\agente-retratos\arrancar.bat</code>: abre ComfyUI y el generador a la vez.</li>
+              <li>Déjalo abierto durante el evento. Si se cierra, los retratos esperan en la cola y se pintan al volver a abrirlo.</li>
+            </ol>
+          </details>
+        </section>
+
+        <section class="card">
+          <div class="row" style="justify-content:space-between; margin-bottom:0.6rem">
+            <h2 style="margin:0">Jugadores</h2>
+            <span class="muted" id="rt-resumen"></span>
+          </div>
+          <div id="rt-lista" class="rt-lista"><p class="muted">Cargando…</p></div>
+        </section>
+      </div>
+
+      <div id="tab-mazos" class="hidden">
+        <section class="card">
+          <h2>Fotos de los mazos</h2>
+          <p class="muted" style="margin-top:0">Cada jugador puede subir desde su móvil hasta 4 fotos de su mazo. Cuando el evento haya terminado, pásalas a la galería de la web del club: se crea una galería «Mazos · nombre del evento» con el nombre (o alias) de cada jugador en el pie. Las que ocultes no se publican.</p>
+          <div id="mz-estado" class="aviso">Cargando…</div>
+          <div class="row" style="margin-top:0.6rem">
+            <span class="muted" id="mz-cuentas"></span>
+            <button type="button" class="mini" id="mz-publicar" disabled>Pasar a la galería de la web</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Fotos</h2>
+          <div id="mz-lista" class="rt-lista"><p class="muted">Cargando…</p></div>
+        </section>
+      </div>
+
+      <div id="tab-concurso" class="hidden">
+        <section class="card">
+          <h2>Concurso de mazo original</h2>
+          <p class="muted" style="margin-top:0">Activado, cada jugador ve en su pantalla una tarjeta para apuntarse y subir hasta 4 fotos de su mazo, con la cuenta atrás hasta la fecha límite. Las fotos son privadas: solo se ven aquí, nunca en la web ni en la pantalla de otro jugador. Pasada la fecha límite ya no se pueden subir ni borrar.</p>
+          <div class="row" style="align-items:flex-end">
+            <div>
+              <label for="cz-limite">Fecha límite (hora de Madrid)</label>
+              <input id="cz-limite" type="datetime-local">
+            </div>
+            <label class="row" style="margin:0 0 0.4rem"><input type="checkbox" id="cz-activo"> Concurso activo</label>
+            <button type="button" class="mini" id="cz-guardar">Guardar</button>
+          </div>
+          <div id="cz-estado" class="aviso" style="margin-top:0.6rem">Cargando…</div>
+        </section>
+
+        <section class="card">
+          <h2>Votación de la organización</h2>
+          <p class="muted" style="margin-top:0">Cada organizador vota un mazo con su nombre. Si vota otro, cambia su voto.</p>
+          <div class="row" style="align-items:flex-end">
+            <div>
+              <label for="cz-votante">Tu nombre</label>
+              <input id="cz-votante" maxlength="40" placeholder="p. ej. Laurentzi">
+            </div>
+            <span class="muted" id="cz-recuento"></span>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Mazos presentados</h2>
+          <div id="cz-lista" class="rt-lista"><p class="muted">Cargando…</p></div>
+        </section>
+      </div>
+
+      <div id="tab-torneo" class="hidden">
+
+      <section class="card hidden" id="card-disputas">
+        <h2>Mesas en disputa</h2>
+        <div id="lista-disputas"></div>
+      </section>
+
+      <section class="card card-final hidden" id="card-final">
+        <div class="row" style="justify-content:space-between; margin-bottom:0.6rem">
+          <h2 style="margin:0">Clasificación final</h2>
+          <button class="mini" id="btn-publicar-final">Publicar en el grupo</button>
+        </div>
+        <p class="campeon" id="final-campeon"></p>
+        <div class="tabla-scroll"><table id="tabla-final"><tbody></tbody></table></div>
+        <p class="muted" style="margin:0.6rem 0 0">Los jugadores la ven en su móvil. Al terminar el torneo se publica sola en el grupo; usa el botón solo si corriges algo después.</p>
+      </section>
+
+      <section class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:0.7rem">
+          <h2 style="margin:0">Rondas</h2>
+          <button class="primary" id="btn-generar">Generar siguiente ronda</button>
+        </div>
+        <div class="rondas-nav" id="nav-rondas"></div>
+        <div id="rondas-vacio" class="muted hidden" style="margin-top:0.6rem">Todavía no se ha generado ninguna ronda.</div>
+        <div id="rondas-paso" class="aviso hidden" style="margin:0.7rem 0 0"></div>
+      </section>
+
+      <section class="card hidden" id="card-ronda">
+        <div class="row" style="justify-content:space-between; align-items:flex-start">
+          <div>
+            <h2 id="ronda-titulo">-</h2>
+            <div class="muted" id="ronda-sub">-</div>
+          </div>
+          <div style="text-align:right">
+            <div class="reloj" id="reloj">--:--</div>
+            <div class="muted" id="reloj-estado">-</div>
+          </div>
+        </div>
+
+        <div id="ronda-avisos" style="margin-top:0.8rem"></div>
+
+        <div class="row" id="controles-ronda" style="margin-top:0.8rem"></div>
+
+        <div style="margin-top:1.1rem">
+          <h3>Mesas</h3>
+          <div id="lista-mesas"></div>
+          <div id="card-amistosos" class="hidden" style="margin-top:1rem">
+            <h3 style="margin-bottom:0.2rem">Amistosos</h3>
+            <p class="muted" style="margin-top:0">Los que se han quedado sin partida. No cuenta para la clasificación.</p>
+            <div id="lista-amistosos"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:0.6rem">
+          <h2 style="margin:0" id="clasif-titulo">Clasificación</h2>
+          <span class="muted" id="clasif-nota"></span>
+        </div>
+        <div class="tabla-scroll"><table id="tabla-clasif"><tbody></tbody></table></div>
+      </section>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="estado" id="estado"></div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    var $ = function (id) { return document.getElementById(id); };
+    var esc = function (s) { var d = document.createElement("div"); d.textContent = s == null ? "" : s; return d.innerHTML; };
+
+    var estado = {
+      // "eventos": la lista de eventos. "evento": gestionando uno (eventoId).
+      vista: "eventos",
+      eventoId: null,
+      datos: null,
+      rondaId: null,
+      desfase: 0,        // diferencia entre el reloj del movil y el del servidor
+      relojBase: null,
+      temporizador: null,
+      sondeo: null,
+      // Mesa cuyo editor esta abierto. Mientras haya uno, el sondeo no repinta:
+      // si lo hiciera, borraria el motivo que el organizador esta escribiendo.
+      editorAbierto: null
+    };
+
+    function api(ruta, opciones) {
+      opciones = opciones || {};
+      opciones.credentials = "same-origin";
+      if (opciones.body && !opciones.headers) opciones.headers = { "Content-Type": "application/json" };
+      return fetch(ruta, opciones).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          return { ok: r.ok, status: r.status, datos: d };
+        });
+      });
+    }
+
+    function avisar(mensaje, esError) {
+      var e = $("estado");
+      e.textContent = mensaje;
+      e.className = "estado show " + (esError ? "err" : "ok");
+      clearTimeout(avisar._t);
+      avisar._t = setTimeout(function () { e.className = "estado"; }, 4200);
+    }
+
+    // ---------- Acceso ----------
+    function mostrarLogin() { $("vista-login").classList.remove("hidden"); $("vista-panel").classList.add("hidden"); }
+    function mostrarPanel() { $("vista-login").classList.add("hidden"); $("vista-panel").classList.remove("hidden"); irAEventos(); }
+
+    api("/api/session").then(function (r) {
+      if (r.ok && r.datos.authenticated) mostrarPanel(); else mostrarLogin();
+    });
+
+    $("form-login").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      $("login-error").classList.add("hidden");
+      api("/api/login", {
+        method: "POST",
+        body: JSON.stringify({ user: $("usuario").value, password: $("clave").value })
+      }).then(function (r) {
+        if (r.ok && r.datos.ok) { mostrarPanel(); }
+        else { $("login-error").textContent = r.datos.error || "No se pudo entrar"; $("login-error").classList.remove("hidden"); }
+      });
+    });
+
+    // ---------- Eventos ----------
+    // La mesa de control empieza en la lista de eventos. "Gestionar" abre uno
+    // y todo lo demas (inscripcion, torneo, WhatsApp) trabaja sobre ese.
+    var NOMBRE_ESTADO = {
+      preparacion: ["", "En preparación"],
+      inscripcion: ["info", "Abierto"],
+      en_curso: ["ok", "En curso"],
+      top_cut: ["ok", "Top"],
+      finalizado: ["", "Finalizado"],
+      archivado: ["", "Archivado"]
+    };
+
+    function irAEventos() {
+      estado.vista = "eventos";
+      estado.eventoId = null;
+      estado.datos = null;
+      estado.rondaId = null;
+      estado.editorAbierto = null;
+      estado.pestana = null;
+      clearInterval(estado.temporizador);
+      $("vista-evento").classList.add("hidden");
+      $("sin-evento").classList.add("hidden");
+      $("card-eventos").classList.remove("hidden");
+      $("btn-eventos").classList.add("hidden");
+      $("cab-evento").textContent = "Eventos";
+      document.dispatchEvent(new CustomEvent("mesa:evento", { detail: null }));
+      return cargar();
+    }
+
+    function gestionarEvento(id) {
+      estado.vista = "evento";
+      estado.eventoId = id;
+      estado.datos = null;
+      estado.rondaId = null;
+      estado.editorAbierto = null;
+      estado.pestana = null;
+      $("card-eventos").classList.add("hidden");
+      $("sin-evento").classList.add("hidden");
+      $("btn-eventos").classList.remove("hidden");
+      document.dispatchEvent(new CustomEvent("mesa:evento", { detail: id }));
+      window.scrollTo(0, 0);
+      return cargar();
+    }
+
+    $("btn-eventos").addEventListener("click", irAEventos);
+
+    // Formulario de nuevo evento. Con un evento de la web elegido, se rellenan
+    // nombre, lugar y fecha, y el torneo queda enlazado para traer a sus apuntados.
+    var eventosWeb = [];
+    // /admin/evento/?web=ID (boton "Torneo" del panel de la web): abre el torneo
+    // de ese evento, o el formulario para prepararlo. Solo la primera vez.
+    var webPedido = new URLSearchParams(location.search).get("web");
+
+    function abrirNuevoEvento(webId) {
+      var sel = $("ev-f-web");
+      sel.textContent = "";
+      var ninguno = document.createElement("option");
+      ninguno.value = "";
+      ninguno.textContent = "Ninguno";
+      sel.appendChild(ninguno);
+      eventosWeb.forEach(function (w) {
+        var o = document.createElement("option");
+        o.value = w.id;
+        o.textContent = w.title + (w.event_date ? " · " + w.event_date : "") + " (" + (w.signup_count || 0) + " apuntados)";
+        sel.appendChild(o);
+      });
+      sel.value = webId ? String(webId) : "";
+      if (webId) rellenarDesdeWeb(webId);
+      $("sin-evento").classList.remove("hidden");
+      $("sin-evento").scrollIntoView({ behavior: "smooth", block: "start" });
+      $("ev-f-nombre").focus();
+    }
+
+    function rellenarDesdeWeb(webId) {
+      var w = eventosWeb.filter(function (x) { return String(x.id) === String(webId); })[0];
+      if (!w) return;
+      $("ev-f-nombre").value = w.title;
+      if (w.place) $("ev-f-direccion").value = w.place;
+      var fecha = fechaDesdeTexto(w.event_date);
+      if (fecha) $("ev-f-fecha").value = fecha;
+    }
+
+    // La web guarda la fecha como texto libre ("Sábado 19 de diciembre de 2026").
+    var MESES = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
+    function fechaDesdeTexto(texto) {
+      var m = /(\d{1,2})\s+de\s+([a-zñ]+)(?:\s+de)?\s+(\d{4})/i.exec(String(texto || ""));
+      var mes = m && MESES[m[2].toLowerCase()];
+      return mes ? m[3] + "-" + String(mes).padStart(2, "0") + "-" + String(m[1]).padStart(2, "0") : null;
+    }
+
+    $("btn-nuevo-evento").addEventListener("click", function () { abrirNuevoEvento(null); });
+    $("ev-f-web").addEventListener("change", function () { rellenarDesdeWeb($("ev-f-web").value); });
+
+    $("btn-cancelar-evento").addEventListener("click", function () { $("sin-evento").classList.add("hidden"); });
+
+    $("btn-ver-archivados").addEventListener("click", function () {
+      var lista = $("lista-archivados");
+      lista.classList.toggle("hidden");
+      $("btn-ver-archivados").textContent = (lista.classList.contains("hidden") ? "Ver" : "Ocultar") + " archivados (" + lista.children.length + ")";
+    });
+
+    function cargarEventos() {
+      return Promise.all([api("/api/evento/admin/eventos"), api("/api/events?all=1")]).then(function (rs) {
+        var r = rs[0];
+        if (r.status === 401) { mostrarLogin(); return; }
+        if (!r.ok) { avisar(r.datos.error || "No se pudo cargar la lista de eventos", true); return; }
+        eventosWeb = rs[1].ok ? rs[1].datos.events || [] : [];
+        pintarEventos(r.datos.eventos || [], eventosWeb);
+        if (webPedido) {
+          var pedido = webPedido;
+          webPedido = null;
+          history.replaceState(null, "", location.pathname);
+          var torneo = (r.datos.eventos || []).filter(function (t) { return t.estado !== "archivado" && String(t.evento_web_id) === pedido; })[0];
+          if (torneo) gestionarEvento(torneo.id);
+          else if (eventosWeb.some(function (w) { return String(w.id) === pedido; })) abrirNuevoEvento(pedido);
+        }
+      });
+    }
+
+    function fechaCorta(iso) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "");
+      return m ? m[3] + "/" + m[2] + "/" + m[1] : "";
+    }
+
+    function filaEvento(e) {
+      var et = NOMBRE_ESTADO[e.estado] || ["", e.estado];
+      var detalle = [fechaCorta(e.fecha), e.direccion, e.participantes + (e.participantes === 1 ? " inscrito" : " inscritos")].filter(Boolean).join(" · ");
+      return '<div class="fila-evento' + (e.estado === "archivado" ? " apagada" : "") + '">' +
+        '<div class="datos"><strong>' + esc(e.nombre) + '</strong><span class="muted">' + esc(detalle) + "</span></div>" +
+        '<span class="pill ' + et[0] + '">' + et[1] + "</span>" +
+        (e.estado === "archivado" ? "" : '<button type="button" class="mini primary" data-gestionar="' + esc(e.id) + '">Gestionar</button>') +
+        "</div>";
+    }
+
+    // Un evento de la web del club. Si ya tiene torneo, se gestiona; si no, se
+    // prepara (el formulario sale relleno con sus datos).
+    function filaWeb(w, torneo) {
+      var detalle = [w.event_date, w.place, (w.signup_count || 0) + ((w.signup_count || 0) === 1 ? " apuntado" : " apuntados")].filter(Boolean).join(" · ");
+      var etiquetas = (w.closed ? '<span class="pill">inscripción cerrada</span>' : "") + (w.published ? "" : '<span class="pill">oculto en la web</span>');
+      var accion;
+      if (torneo) {
+        var et = NOMBRE_ESTADO[torneo.estado] || ["", torneo.estado];
+        accion = '<span class="pill ' + et[0] + '">Torneo: ' + et[1] + "</span>" +
+          '<button type="button" class="mini primary" data-gestionar="' + esc(torneo.id) + '">Gestionar</button>';
+      } else {
+        accion = '<button type="button" class="mini" data-preparar="' + esc(w.id) + '">Preparar torneo</button>';
+      }
+      return '<div class="fila-evento' + (w.closed && !torneo ? " apagada" : "") + '">' +
+        '<div class="datos"><strong>' + esc(w.title) + '</strong><span class="muted">' + esc(detalle) + "</span></div>" +
+        etiquetas + accion + "</div>";
+    }
+
+    function pintarEventos(torneos, webs) {
+      var vivos = torneos.filter(function (e) { return e.estado !== "archivado"; });
+      var archivados = torneos.filter(function (e) { return e.estado === "archivado"; });
+      var porWeb = {};
+      vivos.forEach(function (t) { if (t.evento_web_id) porWeb[t.evento_web_id] = t; });
+      // Primero los de la web con inscripcion abierta; los cerrados, al final.
+      var ordenados = webs.filter(function (w) { return !w.closed; }).concat(webs.filter(function (w) { return w.closed; }));
+      var sueltos = vivos.filter(function (t) { return !t.evento_web_id || !webs.some(function (w) { return w.id === t.evento_web_id; }); });
+
+      var html = "";
+      if (ordenados.length) {
+        html += '<h3 style="margin:0.6rem 0 0">De la web del club</h3>' + ordenados.map(function (w) { return filaWeb(w, porWeb[w.id]); }).join("");
+      }
+      if (sueltos.length) {
+        html += '<h3 style="margin:0.9rem 0 0">Otros torneos</h3>' + sueltos.map(filaEvento).join("");
+      }
+      $("lista-eventos").innerHTML = html || '<p class="muted">No hay eventos. Crea uno con «Nuevo evento».</p>';
+
+      $("lista-archivados").innerHTML = archivados.map(filaEvento).join("");
+      var boton = $("btn-ver-archivados");
+      boton.classList.toggle("hidden", archivados.length === 0);
+      boton.textContent = ($("lista-archivados").classList.contains("hidden") ? "Ver" : "Ocultar") + " archivados (" + archivados.length + ")";
+
+      Array.prototype.forEach.call($("lista-eventos").querySelectorAll("[data-gestionar]"), function (b) {
+        b.addEventListener("click", function () { gestionarEvento(b.getAttribute("data-gestionar")); });
+      });
+      Array.prototype.forEach.call($("lista-eventos").querySelectorAll("[data-preparar]"), function (b) {
+        b.addEventListener("click", function () { abrirNuevoEvento(b.getAttribute("data-preparar")); });
+      });
+      if (!html) abrirNuevoEvento(null);
+    }
+
+    // ---------- Carga ----------
+    function cargar() {
+      if (estado.vista === "eventos") return cargarEventos();
+      var consulta = "?evento_id=" + encodeURIComponent(estado.eventoId) +
+        (estado.rondaId ? "&ronda_id=" + encodeURIComponent(estado.rondaId) : "");
+      var pedida = estado.eventoId;
+      return api("/api/evento/admin/panel" + consulta).then(function (r) {
+        if (r.status === 401) { mostrarLogin(); return; }
+        // Si mientras llegaba la respuesta se cambio de evento, se descarta.
+        if (estado.vista !== "evento" || estado.eventoId !== pedida) return;
+        if (!r.ok) { avisar(r.datos.error || "Error al cargar", true); return; }
+        estado.datos = r.datos;
+        if (r.datos.servidor_ahora) estado.desfase = new Date(r.datos.servidor_ahora).getTime() - Date.now();
+        pintar();
+        document.dispatchEvent(new CustomEvent("mesa:cargada", { detail: r.datos }));
+      });
+    }
+
+    $("btn-refrescar").addEventListener("click", function () { estado.editorAbierto = null; cargar(); });
+
+    function pintar() {
+      var d = estado.datos;
+      // El evento ya no existe o se acaba de archivar: de vuelta a la lista.
+      if (!d || !d.evento || d.evento.id !== estado.eventoId || d.evento.estado === "archivado") {
+        irAEventos();
+        return;
+      }
+      $("vista-evento").classList.remove("hidden");
+      $("card-resumen").classList.remove("hidden");
+      $("pestanas").classList.remove("hidden");
+
+      $("cab-evento").textContent = d.evento.nombre;
+      $("ev-nombre").textContent = d.evento.nombre;
+      $("ev-detalle").textContent = [fechaCorta(d.evento.fecha), d.evento.direccion, d.evento.formato].filter(Boolean).join(" · ");
+      var et = NOMBRE_ESTADO[d.evento.estado] || ["info", d.evento.estado];
+      $("ev-estado").textContent = et[1];
+      $("ev-estado").className = "pill " + (et[0] || "info");
+      var p = d.participantes || {};
+      $("ev-jugadores").textContent = (p.activos || 0) + " activos" + (p.retirados ? " · " + p.retirados + " retirados" : "");
+
+      pintarDisputas(d.disputas || []);
+      pintarFinal(d.clasificacion_final);
+      pintarNavRondas(d.rondas || [], d.torneo);
+      pintarRonda(d.ronda);
+      pintarClasificacion(d.clasificacion || [], d.torneo);
+    }
+
+    // ---------- Fases del corte ----------
+    var FASES = {
+      cuartos: { titulo: "Cuartos de final", corto: "Cuartos", puesto: "cuartofinalista" },
+      semifinales: { titulo: "Semifinales", corto: "Semis", puesto: "semifinalista" },
+      final: { titulo: "Final", corto: "Final", puesto: "finalista" }
+    };
+    function esCorte(fase) { return Object.prototype.hasOwnProperty.call(FASES, fase); }
+
+    // ---------- Clasificacion final ----------
+    function pintarFinal(filas) {
+      var card = $("card-final");
+      if (!filas || filas.length === 0) { card.classList.add("hidden"); return; }
+      card.classList.remove("hidden");
+      var campeon = filas.filter(function (f) { return f.fase === "campeon"; })[0];
+      $("final-campeon").textContent = campeon ? "Gana el torneo: " + (campeon.alias || campeon.nombre) : "";
+      $("final-campeon").classList.toggle("hidden", !campeon);
+      $("tabla-final").innerHTML =
+        "<thead><tr><th class='num'>#</th><th>Jugador</th><th>Resultado</th></tr></thead><tbody>" +
+        filas.map(function (f) {
+          var detalle = f.fase === "campeon" ? "gana el torneo"
+            : esCorte(f.fase) ? FASES[f.fase].puesto
+            : f.puntos + " pts en el suizo";
+          return "<tr class='" + (f.fase ? "cuadro" : "") + "'>" +
+            "<td class='num'>" + f.posicion + "</td>" +
+            "<td>" + esc(f.alias || f.nombre) + (f.retirado ? ' <span class="pill">retirado</span>' : "") + "</td>" +
+            "<td>" + esc(detalle) + "</td>" +
+          "</tr>";
+        }).join("") + "</tbody>";
+    }
+
+    $("btn-publicar-final").addEventListener("click", function () {
+      var d = estado.datos;
+      if (!d || !d.evento) return;
+      if (!confirm("Se enviará otra vez la clasificación final al grupo de WhatsApp. ¿Seguir?")) return;
+      var boton = $("btn-publicar-final");
+      boton.disabled = true;
+      api("/api/evento/admin/whatsapp", {
+        method: "POST",
+        body: JSON.stringify({ evento_id: d.evento.id, accion: "clasificacion_final" })
+      }).then(function (r) {
+        boton.disabled = false;
+        if (!r.ok) { avisar(r.datos.error || "No se pudo publicar", true); return; }
+        avisar(r.datos.silenciado ? "Guardada en la cola (modo silencioso)." : "Clasificación enviada a la cola de WhatsApp.");
+      });
+    });
+
+    // ---------- Disputas ----------
+    function pintarDisputas(disputas) {
+      var card = $("card-disputas");
+      if (disputas.length === 0) { card.classList.add("hidden"); return; }
+      card.classList.remove("hidden");
+      $("lista-disputas").innerHTML = disputas.map(function (x) {
+        return '<div class="aviso err">Ronda ' + x.ronda + ', mesa ' + x.mesa + ': <strong>' + esc(x.nombre_a) +
+          '</strong> ' + x.juegos_a + '-' + x.juegos_b + ' <strong>' + esc(x.nombre_b) +
+          '</strong>. Los jugadores no se ponen de acuerdo; corrígelo en la mesa.</div>';
+      }).join("");
+    }
+
+    // ---------- Rondas ----------
+    function pintarNavRondas(rondas, torneo) {
+      var nav = $("nav-rondas");
+      $("rondas-vacio").classList.toggle("hidden", rondas.length > 0);
+      nav.innerHTML = rondas.map(function (r) {
+        var activa = estado.datos.ronda && estado.datos.ronda.id === r.id;
+        return '<button class="mini ' + (activa ? "active" : "") + '" data-ronda="' + r.id + '">' +
+          (esCorte(r.fase) ? FASES[r.fase].corto : "R" + r.numero) +
+          ' <span class="muted">' + r.resueltas + "/" + r.mesas + '</span></button>';
+      }).join("");
+      Array.prototype.forEach.call(nav.querySelectorAll("button"), function (b) {
+        b.addEventListener("click", function () { estado.rondaId = b.getAttribute("data-ronda"); cargar(); });
+      });
+
+      // Que toca ahora lo decide el servidor: siguiente ronda del suizo, una
+      // fase del corte o terminar el torneo.
+      var corte = estado.datos.corte || { paso: "suizo" };
+      var ultima = rondas[rondas.length - 1];
+      var viva = ultima && ["propuesta", "publicada", "en_curso", "pausada", "esperando_resultados"].indexOf(ultima.estado) >= 0;
+      var top = corte.plazas ? " (Top " + corte.plazas + ")" : "";
+      var textos = {
+        suizo: "Generar siguiente ronda",
+        cuartos: "Generar cuartos de final" + top,
+        semifinales: "Generar semifinales" + top,
+        final: "Generar la final",
+        terminar: "Terminar torneo",
+        terminado: "Torneo terminado"
+      };
+      var terminado = corte.paso === "terminado";
+      $("btn-generar").disabled = Boolean(viva) || terminado;
+      $("btn-generar").textContent = viva && !terminado ? "Cierra la ronda actual" : (textos[corte.paso] || "Generar siguiente ronda");
+
+      // Una pista cuando cambia la fase, que es cuando mas se duda.
+      var pista = "";
+      // Generada no es publicada: hasta publicarla, los jugadores no ven nada
+      // en su movil ni pueden apuntar resultados, y nada lo decia.
+      if (ultima && ultima.estado === "propuesta") {
+        pista = (esCorte(ultima.fase) ? FASES[ultima.fase].titulo : "La ronda " + ultima.numero) +
+          ": generada pero SIN PUBLICAR. Los jugadores no la ven en su móvil ni pueden apuntar resultados " +
+          "hasta que pulses «Publicar ronda», aquí abajo.";
+      } else if (!viva && ultima && ultima.fase === "suizo" && esCorte(corte.paso)) {
+        pista = "Suizo terminado. Siguiente paso: " + FASES[corte.paso].titulo.toLowerCase() + top + " con los mejores de la clasificación.";
+      } else if (!viva && corte.paso === "terminar") {
+        pista = "No queda nada por jugar: pulsa «Terminar torneo» para cerrar el evento y publicar la clasificación final.";
+      }
+      $("rondas-paso").textContent = pista;
+      $("rondas-paso").classList.toggle("hidden", !pista);
+    }
+
+    $("btn-generar").addEventListener("click", function () {
+      var d = estado.datos;
+      var boton = $("btn-generar");
+      boton.disabled = true;
+      api("/api/evento/admin/rondas", {
+        method: "POST",
+        body: JSON.stringify({ evento_id: d.evento.id })
+      }).then(function (r) {
+        boton.disabled = false;
+        if (!r.ok) {
+          if (r.datos.codigo === "resultados_pendientes") {
+            var mesas = (r.datos.mesas || []).map(function (m) { return "mesa " + m.mesa; }).join(", ");
+            avisar("Faltan resultados: " + mesas, true);
+          } else {
+            avisar(r.datos.error || "No se pudo generar", true);
+          }
+          cargar();
+          return;
+        }
+        if (r.datos.finalizado) {
+          avisar(r.datos.texto || "Torneo terminado.");
+          cargar();
+          return;
+        }
+        estado.rondaId = r.datos.ronda_id;
+        var generada = {
+          cuartos: "Cuartos de final generados. Revísalos y publícalos.",
+          semifinales: "Semifinales generadas. Revísalas y publícalas.",
+          final: "Final generada. Revísala y publícala."
+        };
+        avisar(generada[r.datos.fase] || "Ronda " + r.datos.numero + " generada. Revisa los avisos antes de publicarla.");
+        cargar();
+      });
+    });
+
+    function pintarRonda(ronda) {
+      var card = $("card-ronda");
+      if (!ronda) { card.classList.add("hidden"); return; }
+      card.classList.remove("hidden");
+
+      $("ronda-titulo").textContent = esCorte(ronda.fase)
+        ? FASES[ronda.fase].titulo + (ronda.plazas ? " · Top " + ronda.plazas : "")
+        : "Ronda " + ronda.numero;
+      var mesas = ronda.mesas || [];
+      var resueltas = mesas.filter(function (m) { return m.situacion === "confirmada" || m.situacion === "bye"; }).length;
+      $("ronda-sub").textContent = ronda.estado + " · " + resueltas + " de " + mesas.length + " mesas resueltas";
+
+      pintarAvisosRonda(ronda);
+      pintarControles(ronda);
+      pintarMesas(mesas, ronda);
+      pintarAmistosos(ronda.amistosos);
+      arrancarReloj(ronda.reloj);
+    }
+
+    function pintarAvisosRonda(ronda) {
+      var cont = $("ronda-avisos");
+      var partes = [];
+      var info = ronda.avisos || {};
+      if (info.reemparejada) {
+        partes.push('<div class="aviso">Esta ronda se volvió a emparejar. Motivo: ' + esc(info.motivo || "-") + "</div>");
+      }
+      (info.avisos || []).forEach(function (a) {
+        var clase = a.tipo === "rematch" || a.tipo === "bye_repetido" ? "aviso err" : "aviso";
+        partes.push('<div class="' + clase + '">' + esc(a.mensaje) + "</div>");
+      });
+      cont.innerHTML = partes.join("");
+    }
+
+    function pintarControles(ronda) {
+      var c = $("controles-ronda");
+      var botones = [];
+      var e = ronda.estado;
+      var evento = estado.datos && estado.datos.evento;
+      // Con el torneo terminado ya no se toca el reloj ni se publica nada.
+      if (evento && (evento.estado === "finalizado" || evento.estado === "archivado")) e = "terminado";
+
+      if (e === "propuesta") {
+        botones.push(['publicar', 'primary', 'Publicar ronda']);
+        botones.push(['regenerar', 'ghost', 'Regenerar emparejamientos']);
+      }
+      if (e === "publicada") botones.push(['iniciar', 'primary', 'Iniciar reloj']);
+      if (e === "en_curso") { botones.push(['pausar', '', 'Pausar']); botones.push(['esperar', '', 'Esperando resultados']); }
+      if (e === "pausada") botones.push(['reanudar', 'primary', 'Reanudar']);
+      if (["publicada", "en_curso", "pausada", "esperando_resultados"].indexOf(e) >= 0) {
+        botones.push(['extender', '', '+5 min a todos']);
+        botones.push(['cerrar', '', 'Cerrar ronda']);
+        botones.push(['reemparejar', 'danger', 'Volver a emparejar']);
+      }
+
+      c.innerHTML = botones.map(function (b) {
+        return '<button class="' + b[1] + '" data-accion="' + b[0] + '">' + b[2] + "</button>";
+      }).join("");
+
+      Array.prototype.forEach.call(c.querySelectorAll("button"), function (b) {
+        b.addEventListener("click", function () { accionRonda(b.getAttribute("data-accion"), ronda); });
+      });
+    }
+
+    function accionRonda(accion, ronda) {
+      var base = "/api/evento/admin/rondas/" + ronda.id;
+
+      if (accion === "publicar") {
+        api(base + "/publicar", { method: "POST", body: JSON.stringify({}) }).then(function (r) {
+          if (!r.ok && r.datos.codigo === "requiere_confirmacion") {
+            var txt = (r.datos.avisos || []).map(function (a) { return a.mensaje; }).join("\n\n");
+            if (!confirm("Esta ronda repite algún emparejamiento:\n\n" + txt + "\n\n¿Publicarla igualmente?")) return;
+            return api(base + "/publicar", { method: "POST", body: JSON.stringify({ confirmado: true }) }).then(tras("Ronda publicada"));
+          }
+          return tras("Ronda publicada")(r);
+        });
+        return;
+      }
+
+      if (accion === "regenerar") {
+        if (!confirm("Se descartará esta propuesta y se calcularán emparejamientos nuevos. ¿Seguir?")) return;
+        api("/api/evento/admin/rondas", {
+          method: "POST",
+          body: JSON.stringify({ evento_id: estado.datos.evento.id, regenerar: true })
+        }).then(function (r) {
+          if (r.ok) estado.rondaId = r.datos.ronda_id;
+          tras("Emparejamientos regenerados")(r);
+        });
+        return;
+      }
+
+      if (accion === "reemparejar") {
+        var conResultado = (ronda.mesas || []).filter(function (m) { return m.situacion === "confirmada" && !m.es_bye; }).length;
+        var corte = esCorte(ronda.fase);
+        var texto = corte
+          ? "Vas a rehacer los cruces de " + FASES[ronda.fase].titulo.toLowerCase() + " según el cuadro actual.\n\n"
+          : "Vas a volver a emparejar la ronda " + ronda.numero + ".\n\n";
+        if (conResultado > 0) {
+          texto += "ATENCIÓN: " + conResultado + " resultado(s) ya confirmados DEJARÁN DE CONTAR.\n\n";
+        }
+        texto += corte
+          ? "Sirve cuando has corregido un resultado anterior y los cruces ya no son los que tocan.\n\nMotivo (opcional):"
+          : "Lo normal en un torneo es mantener los emparejamientos ya publicados. Hazlo solo si la corrección de un resultado los ha dejado claramente injustos.\n\nMotivo (opcional):";
+        var motivo = prompt(texto, "");
+        if (motivo === null) return;
+        api(base + "/reemparejar", {
+          method: "POST",
+          body: JSON.stringify({ motivo: motivo.trim() || null, forzar: conResultado > 0 })
+        }).then(tras("Ronda vuelta a emparejar. El reloj está a cero."));
+        return;
+      }
+
+      var cuerpo = { accion: accion === "esperar" ? "esperar_resultados" : accion };
+      if (accion === "extender") cuerpo = { accion: "extender", minutos: 5, motivo: "Extensión global desde el panel" };
+      if (accion === "cerrar") {
+        var pendientes = (ronda.mesas || []).filter(function (m) {
+          return m.situacion !== "confirmada" && m.situacion !== "bye" && m.situacion !== "anulada";
+        });
+        if (pendientes.length > 0) {
+          var lista = pendientes.map(function (m) { return "mesa " + m.mesa; }).join(", ");
+          if (!confirm("Quedan " + pendientes.length + " mesa(s) sin resultado confirmado (" + lista + ").\n\n¿Cerrar la ronda igualmente?")) return;
+          cuerpo.forzar = true;
+        }
+      }
+
+      api(base + "/reloj", { method: "POST", body: JSON.stringify(cuerpo) }).then(tras("Hecho"));
+    }
+
+    function tras(mensajeOk) {
+      return function (r) {
+        if (!r || !r.ok) { avisar((r && r.datos && r.datos.error) || "No se pudo completar", true); }
+        else if (r.datos && r.datos.torneo_finalizado) { avisar("Torneo terminado: la clasificación final ya está publicada."); }
+        else { avisar(mensajeOk); }
+        cargar();
+      };
+    }
+
+    // ---------- Mesas ----------
+    var ETIQUETAS = {
+      jugando: ["info", "Jugando"],
+      esperando_confirmacion: ["warn", "Falta confirmar"],
+      confirmada: ["ok", "Confirmada"],
+      disputa: ["err", "En disputa"],
+      bye: ["", "Bye"],
+      anulada: ["", "Anulada"]
+    };
+
+    function pintarMesas(mesas, ronda) {
+      var cont = $("lista-mesas");
+      if (mesas.length === 0) { cont.innerHTML = '<p class="muted">Sin mesas.</p>'; return; }
+
+      cont.innerHTML = mesas.map(function (m) {
+        var et = ETIQUETAS[m.situacion] || ["", m.situacion];
+        var nombreA = esc(m.jugador_a.alias || m.jugador_a.nombre);
+        var nombreB = m.jugador_b ? esc(m.jugador_b.alias || m.jugador_b.nombre) : null;
+
+        var marcador = "";
+        if (m.resultado && m.resultado.estado !== "anulado") {
+          marcador = '<span class="mesa__marcador">' + m.resultado.juegos_a + " - " + m.resultado.juegos_b + "</span>";
+          if (m.resultado.version > 1) marcador += ' <span class="pill warn">v' + m.resultado.version + "</span>";
+        } else if (m.propuesta) {
+          marcador = '<span class="muted">propuesto ' + m.propuesta.juegos_a + " - " + m.propuesta.juegos_b + "</span>";
+        } else {
+          // Sin resultado hace falta un separador: si no, los dos nombres se
+          // pegan y no se distingue donde acaba uno y empieza el otro.
+          marcador = '<span class="muted">vs</span>';
+        }
+
+        // En el corte, el puesto de cada uno en el suizo: "(1.º) Ana".
+        var semA = m.semilla_a ? '<span class="semilla">(' + m.semilla_a + '.º)</span> ' : "";
+        var semB = m.semilla_b ? ' <span class="semilla">(' + m.semilla_b + '.º)</span>' : "";
+        var linea = m.es_bye
+          ? "<strong>" + nombreA + "</strong> descansa (2-0, 3 puntos)"
+          : semA + "<strong>" + nombreA + "</strong> " + marcador + " <strong>" + nombreB + "</strong>" + semB;
+
+        var extra = "";
+        if (m.repeticiones > 0) extra += ' <span class="pill err">repetición</span>';
+        if (m.resultado && m.resultado.origen === "organizador") extra += ' <span class="pill warn">corregido</span>';
+
+        return '<div class="mesa ' + m.situacion + '" data-mesa="' + m.id + '">' +
+          '<div class="mesa__cab">' +
+            '<span class="mesa__num">' + (m.es_bye ? "Bye" : "Mesa " + m.mesa) + "</span>" +
+            '<span class="pill ' + et[0] + '">' + et[1] + "</span>" +
+          "</div>" +
+          '<div class="mesa__jug">' + linea + extra + "</div>" +
+          (m.resultado && m.resultado.motivo ? '<div class="muted">Motivo: ' + esc(m.resultado.motivo) + "</div>" : "") +
+          // Sin resultado todavia no hay nada que "corregir": es el sitio donde
+          // la mesa de control apunta el marcador cuando los jugadores no lo
+          // mandan desde su movil (o no tienen enlace).
+          (m.es_bye ? "" : '<div class="row"><button class="mini ' + (m.resultado ? "ghost" : "primary") +
+            '" data-editar="' + m.id + '">' + (m.resultado ? "Corregir resultado" : "Apuntar resultado") + "</button>" +
+            // El que no puede jugar esta ronda pierde 0-2 y su rival, que se
+            // quedaria mirando, pasa a una mesa amistosa.
+            (m.resultado ? "" :
+              '<button class="mini ghost" data-falta="' + m.id + '" data-quien="a" title="' + nombreA +
+              ' no puede jugar esta ronda: pierde 0-2 y ' + (nombreB || "su rival") + ' pasa a un amistoso.">Falta ' + nombreA + "</button>" +
+              '<button class="mini ghost" data-falta="' + m.id + '" data-quien="b" title="' + (nombreB || "") +
+              ' no puede jugar esta ronda: pierde 0-2 y ' + nombreA + ' pasa a un amistoso.">Falta ' + (nombreB || "") + "</button>") +
+            "</div>") +
+          '<div class="editor hidden" id="editor-' + m.id + '"></div>' +
+          "</div>";
+      }).join("");
+
+      Array.prototype.forEach.call(cont.querySelectorAll("[data-editar]"), function (b) {
+        b.addEventListener("click", function () {
+          var id = b.getAttribute("data-editar");
+          var mesa = mesas.filter(function (x) { return x.id === id; })[0];
+          abrirEditor(mesa);
+        });
+      });
+
+      Array.prototype.forEach.call(cont.querySelectorAll("[data-falta]"), function (b) {
+        b.addEventListener("click", function () {
+          var mesa = mesas.filter(function (x) { return x.id === b.getAttribute("data-falta"); })[0];
+          if (!mesa) return;
+          var quien = b.getAttribute("data-quien") === "a" ? mesa.jugador_a : mesa.jugador_b;
+          var otro = b.getAttribute("data-quien") === "a" ? mesa.jugador_b : mesa.jugador_a;
+          if (!quien || !otro) return;
+          var nQuien = quien.alias || quien.nombre;
+          var nOtro = otro.alias || otro.nombre;
+          if (!confirm(nQuien + " no puede jugar la ronda " + ronda.numero + ".\n\n" +
+                       "Pierde la mesa " + mesa.mesa + " 0-2 y " + nOtro + " la gana 2-0.\n" +
+                       nOtro + " pasa a una mesa amistosa con otro que se haya quedado sin partida.\n\n¿Seguir?")) return;
+          api("/api/evento/admin/rondas/" + encodeURIComponent(ronda.id) + "/ausente", {
+            method: "POST",
+            body: JSON.stringify({ participante_id: quien.id })
+          }).then(function (r) {
+            if (!r.ok) { avisar(r.datos.error || "No se pudo marcar", true); return; }
+            avisar(r.datos.amistoso === "emparejado"
+              ? nOtro + " juega un amistoso con " + r.datos.con + " (mesa A" + (r.datos.amistosos.filter(function (a) { return a.mesa; }).length) + ")."
+              : nOtro + " está esperando pareja para un amistoso.");
+            cargar();
+          });
+        });
+      });
+    }
+
+    // Mesas que no cuentan: los que se han quedado sin rival juegan entre ellos.
+    function pintarAmistosos(amistosos) {
+      var caja = $("card-amistosos");
+      var cont = $("lista-amistosos");
+      if (!caja || !cont) return;
+      amistosos = amistosos || [];
+      caja.classList.toggle("hidden", amistosos.length === 0);
+      if (amistosos.length === 0) { cont.innerHTML = ""; return; }
+      cont.innerHTML = amistosos.map(function (a) {
+        var nA = esc(a.jugador_a.nombre);
+        if (!a.jugador_b) {
+          return '<div class="mesa"><div class="mesa__cab"><span class="mesa__num">Esperando</span>' +
+            '<span class="pill warn">sin pareja</span></div>' +
+            '<div class="mesa__jug"><strong>' + nA + "</strong> espera a que otro se quede sin partida</div>" +
+            (a.motivo ? '<div class="muted">' + esc(a.motivo) + "</div>" : "") + "</div>";
+        }
+        return '<div class="mesa"><div class="mesa__cab"><span class="mesa__num">Mesa A' + a.mesa + "</span>" +
+          '<span class="pill">amistosa</span></div>' +
+          '<div class="mesa__jug"><strong>' + nA + "</strong> — <strong>" + esc(a.jugador_b.nombre) + "</strong></div>" +
+          '<div class="muted">No cuenta para la clasificación.</div></div>';
+      }).join("");
+    }
+
+    // Los ocho resultados que admite la interfaz del jugador, desde la
+    // perspectiva del jugador A, que es como los guarda el servidor.
+    var RESULTADOS = [[2,0],[2,1],[1,0],[1,1],[0,0],[0,1],[1,2],[0,2]];
+    // En el corte no hay empate: tiene que salir un ganador.
+    var RESULTADOS_CORTE = [[2,0],[2,1],[1,0],[0,1],[1,2],[0,2]];
+
+    function abrirEditor(mesa) {
+      var caja = $("editor-" + mesa.id);
+      if (!caja.classList.contains("hidden")) {
+        caja.classList.add("hidden");
+        caja.innerHTML = "";
+        estado.editorAbierto = null;
+        return;
+      }
+      caja.classList.remove("hidden");
+      estado.editorAbierto = mesa.id;
+
+      var actual = mesa.resultado ? [mesa.resultado.juegos_a, mesa.resultado.juegos_b] : null;
+      var nombreA = esc(mesa.jugador_a.nombre);
+      var nombreB = esc(mesa.jugador_b.nombre);
+
+      caja.innerHTML =
+        '<div class="muted" style="margin-bottom:0.4rem">Resultado en juegos, <strong>' + nombreA +
+        "</strong> primero y <strong>" + nombreB + "</strong> después.</div>" +
+        '<div class="opciones">' + (estado.datos.ronda && esCorte(estado.datos.ronda.fase) ? RESULTADOS_CORTE : RESULTADOS).map(function (r) {
+          var sel = actual && actual[0] === r[0] && actual[1] === r[1] ? " sel" : "";
+          return '<button class="mini' + sel + '" data-res="' + r[0] + "-" + r[1] + '">' + r[0] + " - " + r[1] + "</button>";
+        }).join("") + "</div>" +
+        '<label for="motivo-' + mesa.id + '">Motivo (opcional)</label>' +
+        '<input id="motivo-' + mesa.id + '" placeholder="Por ejemplo: los jugadores lo comunicaron al revés">' +
+        '<div class="row" style="margin-top:0.6rem">' +
+          '<button class="primary mini" data-guardar="' + mesa.id + '">Guardar resultado</button>' +
+          '<button class="danger mini" data-anular="' + mesa.id + '">Anular mesa</button>' +
+        "</div>";
+
+      var elegido = actual;
+      Array.prototype.forEach.call(caja.querySelectorAll("[data-res]"), function (b) {
+        b.addEventListener("click", function () {
+          Array.prototype.forEach.call(caja.querySelectorAll("[data-res]"), function (o) { o.classList.remove("sel"); });
+          b.classList.add("sel");
+          elegido = b.getAttribute("data-res").split("-").map(Number);
+        });
+      });
+
+      caja.querySelector("[data-guardar]").addEventListener("click", function () {
+        var motivo = $("motivo-" + mesa.id).value.trim();
+        if (!elegido) { avisar("Elige el resultado", true); return; }
+        guardarResultado(mesa, { juegos_a: elegido[0], juegos_b: elegido[1], motivo: motivo || null });
+      });
+
+      caja.querySelector("[data-anular]").addEventListener("click", function () {
+        var motivo = $("motivo-" + mesa.id).value.trim();
+        if (!confirm("¿Anular la mesa " + mesa.mesa + "? No contará para la clasificación.")) return;
+        guardarResultado(mesa, { anular: true, motivo: motivo || null });
+      });
+    }
+
+    function guardarResultado(mesa, cuerpo) {
+      api("/api/evento/admin/resultados/" + mesa.id, {
+        method: "POST",
+        body: JSON.stringify(cuerpo)
+      }).then(function (r) {
+        if (!r.ok) { avisar(r.datos.error || "No se pudo guardar", true); return; }
+        estado.editorAbierto = null;
+        // Si hay rondas posteriores ya emparejadas, avisarlo de forma explicita.
+        if (r.datos.torneo_finalizado) {
+          avisar("Resultado guardado. Torneo terminado: la clasificación final ya está publicada.");
+        } else if (r.datos.aviso) {
+          alert("Resultado guardado.\n\n" + r.datos.aviso);
+        } else {
+          avisar("Resultado guardado (versión " + r.datos.version + ")");
+        }
+        cargar();
+      });
+    }
+
+    // ---------- Reloj ----------
+    function arrancarReloj(reloj) {
+      clearInterval(estado.temporizador);
+      if (!reloj) { $("reloj").textContent = "--:--"; return; }
+      estado.relojBase = reloj;
+      pintarReloj();
+      if (reloj.en_marcha) estado.temporizador = setInterval(pintarReloj, 1000);
+    }
+
+    function pintarReloj() {
+      var r = estado.relojBase;
+      if (!r) return;
+      var segundos = r.segundos_restantes;
+      if (r.en_marcha) {
+        // El servidor manda: se parte de su cifra y se descuenta localmente.
+        var transcurrido = Math.floor((Date.now() + estado.desfase - new Date(r.servidor_ahora).getTime()) / 1000);
+        segundos = r.segundos_restantes - transcurrido;
+      }
+      var negativo = segundos < 0;
+      var abs = Math.abs(segundos);
+      var mm = String(Math.floor(abs / 60)).padStart(2, "0");
+      var ss = String(abs % 60).padStart(2, "0");
+      $("reloj").textContent = (negativo ? "-" : "") + mm + ":" + ss;
+      $("reloj").className = "reloj" + (negativo ? " agotado" : "");
+      $("reloj-estado").textContent = negativo
+        ? "Tiempo agotado: turnos adicionales"
+        : (r.en_marcha ? "en marcha" : r.estado);
+    }
+
+    // ---------- Clasificacion ----------
+    function pintarClasificacion(filas, torneo) {
+      var t = $("tabla-clasif");
+      var hayCorte = (estado.datos.rondas || []).some(function (r) { return esCorte(r.fase); });
+      $("clasif-titulo").textContent = hayCorte ? "Clasificación del suizo" : "Clasificación";
+      $("clasif-nota").textContent = torneo && torneo.clasificacion_visible
+        ? "visible para los jugadores"
+        : "oculta para los jugadores";
+
+      if (filas.length === 0) { t.innerHTML = '<tbody><tr><td class="muted">Sin datos todavía.</td></tr></tbody>'; return; }
+
+      t.innerHTML =
+        "<thead><tr><th class='num'>#</th><th>Jugador</th><th class='num'>Pts</th>" +
+        "<th class='num'>V-E-D</th><th class='num'>OMW%</th><th class='num'>GW%</th><th class='num'>OGW%</th></tr></thead><tbody>" +
+        filas.map(function (f) {
+          return "<tr>" +
+            "<td class='num'>" + f.posicion + "</td>" +
+            "<td>" + esc(f.nombre) + (f.retirado ? ' <span class="pill">retirado</span>' : "") +
+              (f.empate_tecnico ? ' <span class="pill warn" title="Empata en los cuatro criterios con el anterior">empate</span>' : "") + "</td>" +
+            "<td class='num'>" + f.puntos + "</td>" +
+            "<td class='num'>" + f.victorias + "-" + f.empates + "-" + f.derrotas + "</td>" +
+            "<td class='num'>" + pct(f.omwp) + "</td>" +
+            "<td class='num'>" + pct(f.gwp) + "</td>" +
+            "<td class='num'>" + pct(f.ogwp) + "</td>" +
+          "</tr>";
+        }).join("") + "</tbody>";
+    }
+
+    function pct(v) { return (Math.round(v * 10000) / 100).toFixed(2) + "%"; }
+
+    // Sondeo suave mientras hay una ronda viva: el panel no debe quedarse
+    // desfasado si los jugadores van comunicando resultados.
+    estado.sondeo = setInterval(function () {
+      var d = estado.datos;
+      if (!d || !d.ronda) return;
+      if (["publicada", "en_curso", "pausada", "esperando_resultados"].indexOf(d.ronda.estado) < 0) return;
+      if (document.hidden) return;
+      // Nunca repintar con un editor abierto: se perderia lo escrito.
+      if (estado.editorAbierto) return;
+      cargar();
+    }, 30000); // cada consulta lee cientos de filas: ver docs/LIMITES-Y-RENDIMIENTO.md
+    // Lo minimo que necesita el modulo de inscripcion, sin duplicar codigo.
+    window.MesaControl = { api: api, avisar: avisar, cargar: cargar, estado: estado, gestionarEvento: gestionarEvento, irAEventos: irAEventos };
+  })();
+  </script>
+  <script src="/evento-assets/qrcode-1.5.4.min.js"></script>
+  <script src="/admin/evento/inscripcion.js"></script>
+  <script src="/admin/evento/whatsapp.js"></script>
+  <script src="/admin/evento/notificaciones.js"></script>
+  <script src="/admin/evento/quiz.js"></script>
+  <script src="/admin/evento/retratos.js"></script>
+  <script src="/admin/evento/mazos.js"></script>
+  <script src="/admin/evento/concurso.js"></script>
+  <script src="/admin/evento/listado.js"></script>
+  <script src="/admin/evento/compartir.js"></script>
+</body>
+</html>

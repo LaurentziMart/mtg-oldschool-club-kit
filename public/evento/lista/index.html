@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0b0b0c">
+  <script src="/evento-assets/idioma.js"></script>
+  <title>Inscritos · Oráculo del Norte</title>
+  <link rel="icon" type="image/jpeg" href="/assets/img/logo.jpg">
+  <style>
+    :root {
+      --coal: #131313; --gold: #d9b66f; --gold-bright: #f0d38c;
+      --parchment: #e8dcc4; --wine: #692021; --wine-bright: #9b3532;
+      --line: rgba(217, 182, 111, 0.42); --ok: #4e9a63; --warn: #c9a23c; --err: #b5514c;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      min-height: 100vh; color: #eee5d3;
+      background: linear-gradient(rgba(6,7,12,0.82), rgba(6,7,12,0.92)), url("/assets/img/bg-shandalar.jpg") center / cover fixed, var(--coal);
+      font-family: Georgia, "Times New Roman", serif; font-size: 17px; line-height: 1.5;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    .wrap { max-width: 34rem; margin: 0 auto; padding: 0.9rem 1rem 3rem; }
+    h1, h2 { color: var(--gold-bright); font-weight: 600; margin: 0; }
+    h1 { font-size: 1.3rem; }
+    h2 { font-size: 1.05rem; margin-bottom: 0.5rem; }
+    .muted { color: #b8a179; font-size: 0.92rem; }
+    .hidden { display: none !important; }
+    .card { border: 1px solid var(--line); border-radius: 10px; padding: 1rem; background: rgba(20, 12, 10, 0.86); margin-bottom: 0.8rem; }
+    .cabecera { display: flex; gap: 0.7rem; align-items: center; margin-bottom: 0.9rem; }
+    .cabecera img { width: 3rem; height: 3rem; border-radius: 50%; border: 1px solid var(--line); }
+    ol { list-style: none; margin: 0; padding: 0; }
+    li { border-bottom: 1px solid rgba(217,182,111,0.18); padding: 0.55rem 0; }
+    li:last-child { border-bottom: none; }
+    .fila { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
+    .fila strong { color: var(--parchment); font-weight: 600; overflow-wrap: anywhere; }
+    .num { color: var(--gold); font-variant-numeric: tabular-nums; min-width: 1.8rem; display: inline-block; }
+    .estado { flex: none; font-size: 0.82rem; border-radius: 999px; padding: 0.1rem 0.6rem; border: 1px solid; white-space: nowrap; }
+    .estado.ok { border-color: var(--ok); color: #9fd3ac; }
+    button {
+      font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line);
+      color: var(--parchment); background: linear-gradient(#3a2415, #241209); padding: 0.45rem 0.8rem;
+    }
+    button.primario { background: linear-gradient(var(--wine-bright), var(--wine)); border-color: var(--wine-bright); font-weight: 600; }
+    button.pequeno { flex: none; font-size: 0.85rem; padding: 0.25rem 0.7rem; }
+    button:disabled { opacity: 0.55; }
+    .form { display: grid; gap: 0.5rem; margin-top: 0.5rem; }
+    .fila-tel { display: flex; gap: 0.4rem; }
+    .fila-tel select { font: inherit; flex: none; max-width: 9.5rem; padding: 0.6rem 0.4rem; border-radius: 8px; border: 1px solid var(--line); background: #1b100d; color: inherit; }
+    button.enlace { background: none; border: none; color: var(--gold); text-decoration: underline; font-size: 0.82rem; padding: 0.1rem 0.2rem; }
+    input { font: inherit; width: 100%; padding: 0.6rem 0.7rem; border-radius: 8px; border: 1px solid var(--line); background: #1b100d; color: inherit; }
+    .aviso { border-radius: 8px; padding: 0.5rem 0.7rem; margin-top: 0.4rem; font-size: 0.92rem; }
+    .aviso.ok { border: 1px solid var(--ok); background: rgba(47,107,63,0.25); }
+    .aviso.err { border: 1px solid var(--err); background: rgba(122,35,32,0.3); }
+    .check { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.9rem; }
+    .check input { width: 1.2rem; height: 1.2rem; flex: none; margin-top: 0.15rem; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="cabecera">
+      <img src="/assets/img/logo.jpg" alt="">
+      <div>
+        <h1 id="titulo">Inscritos</h1>
+        <div class="muted" id="subtitulo"></div>
+      </div>
+    </div>
+
+    <div class="card" id="cargando"><p class="muted" style="margin:0">Cargando…</p></div>
+
+    <div class="card hidden" id="error">
+      <h2>Listado no disponible</h2>
+      <p class="muted" style="margin:0" id="error-texto">Este enlace no existe o la organización ya no lo comparte.</p>
+    </div>
+
+    <div class="card hidden" id="lista-card">
+      <h2 id="cuenta">Inscritos</h2>
+      <p class="muted" style="margin-top:0">¿Estás en la lista y te falta el teléfono? Pulsa «Poner mi teléfono» junto a tu nombre: la organización te mandará por WhatsApp tu enlace personal del evento. Los teléfonos no se muestran a nadie.</p>
+      <ol id="lista"></ol>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+      var $ = function (id) { return document.getElementById(id); };
+      var coincide = /[#&]c=([A-Za-z0-9_-]{22})/.exec(location.hash || "");
+      var codigo = coincide ? coincide[1] : null;
+      var abierto = null; // id del jugador con el formulario abierto
+
+      var PREFIJOS = [
+        ["+34", "🇪🇸 +34"], ["+45", "🇩🇰 +45"], ["+49", "🇩🇪 +49"], ["+44", "🇬🇧 +44"],
+        ["+33", "🇫🇷 +33"], ["+351", "🇵🇹 +351"], ["+46", "🇸🇪 +46"], ["+47", "🇳🇴 +47"], ["", "Otro (+…)"]
+      ];
+
+      // Si escribe el numero con + o 00, manda lo que escribe; si no, con el prefijo elegido.
+      function conPrefijo(prefijo, numero) {
+        var n = String(numero || "").trim();
+        if (/^(\+|00)/.test(n.replace(/[\s().-]/g, ""))) return n;
+        return prefijo ? prefijo + " " + n : n;
+      }
+
+      function el(etiqueta, clase, texto) {
+        var nodo = document.createElement(etiqueta);
+        if (clase) nodo.className = clase;
+        if (texto != null) nodo.textContent = texto;
+        return nodo;
+      }
+
+      function error(texto) {
+        $("cargando").classList.add("hidden");
+        $("lista-card").classList.add("hidden");
+        $("error").classList.remove("hidden");
+        if (texto) $("error-texto").textContent = texto;
+      }
+
+      function fecha(iso) {
+        if (!iso) return "";
+        var d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso + "T12:00:00Z" : iso);
+        if (isNaN(d.getTime())) return "";
+        return d.toLocaleDateString(window.Idioma ? Idioma.locale() : "es-ES", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Madrid" });
+      }
+
+      function cargar() {
+        if (!codigo) { error(); return; }
+        fetch("/api/evento/listado?c=" + encodeURIComponent(codigo), { cache: "no-store" })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+          .then(function (r) {
+            if (!r.ok) { error(r.d.error); return; }
+            pintar(r.d);
+          }, function () { error("Sin conexión. Vuelve a intentarlo en un momento."); });
+      }
+
+      function pintar(d) {
+        $("cargando").classList.add("hidden");
+        $("lista-card").classList.remove("hidden");
+        $("titulo").textContent = d.evento.nombre;
+        document.title = "Inscritos · " + d.evento.nombre;
+        $("subtitulo").textContent = [fecha(d.evento.fecha), d.evento.direccion].filter(Boolean).join(" · ");
+        var faltan = d.participantes.filter(function (p) { return !p.tiene_telefono; }).length;
+        $("cuenta").textContent = d.participantes.length + " inscritos" + (faltan ? " · a " + faltan + " les falta el teléfono" : "");
+
+        var lista = $("lista");
+        lista.textContent = "";
+        if (!d.participantes.length) { lista.appendChild(el("li", "muted", "Todavía no hay nadie inscrito.")); return; }
+        d.participantes.forEach(function (p, i) {
+          var li = el("li");
+          var fila = el("div", "fila");
+          var nombre = el("div");
+          nombre.appendChild(el("span", "num", (i + 1) + "."));
+          nombre.appendChild(el("strong", null, p.nombre));
+          fila.appendChild(nombre);
+          if (p.tiene_telefono) {
+            var lado = el("div");
+            lado.style.cssText = "display:flex;flex-direction:column;align-items:flex-end;gap:0.15rem";
+            lado.appendChild(el("span", "estado ok", "✓ teléfono"));
+            var cambiar = el("button", "enlace", "Cambiar mi teléfono");
+            cambiar.type = "button";
+            cambiar.addEventListener("click", function () { abierto = abierto === p.id ? null : p.id; pintar(d); });
+            lado.appendChild(cambiar);
+            fila.appendChild(lado);
+          } else {
+            var b = el("button", "pequeno", "Poner mi teléfono");
+            b.type = "button";
+            b.addEventListener("click", function () { abierto = abierto === p.id ? null : p.id; pintar(d); });
+            fila.appendChild(b);
+          }
+          li.appendChild(fila);
+          if (abierto === p.id) li.appendChild(formulario(p));
+          lista.appendChild(li);
+        });
+      }
+
+      function formulario(p) {
+        var form = el("form", "form");
+        // Prefijo de pais obligatorio: vienen jugadores de fuera.
+        var filaTel = el("div", "fila-tel");
+        var prefijo = el("select");
+        prefijo.setAttribute("aria-label", "Prefijo del país");
+        PREFIJOS.forEach(function (o) {
+          var op = el("option", null, o[1]);
+          op.value = o[0];
+          prefijo.appendChild(op);
+        });
+        prefijo.value = /^da\b/i.test(navigator.language || "") ? "+45" : /^de\b/i.test(navigator.language || "") ? "+49" : "+34";
+        var tel = el("input");
+        tel.type = "tel";
+        tel.inputMode = "tel";
+        tel.autocomplete = "tel-national";
+        tel.maxLength = 20;
+        tel.placeholder = "Tu teléfono (WhatsApp)";
+        tel.required = true;
+        prefijo.addEventListener("change", function () { tel.placeholder = prefijo.value ? "Tu teléfono (WhatsApp)" : "+…"; });
+        filaTel.appendChild(prefijo);
+        filaTel.appendChild(tel);
+        form.appendChild(filaTel);
+        var confirma = el("label", "check");
+        var caja = el("input");
+        caja.type = "checkbox";
+        caja.required = true;
+        confirma.appendChild(caja);
+        confirma.appendChild(el("span", null, "Soy " + p.nombre + " y este es mi número"));
+        form.appendChild(confirma);
+        var enviar = el("button", "primario", "Guardar mi teléfono");
+        enviar.type = "submit";
+        form.appendChild(enviar);
+        var aviso = el("div", "aviso hidden");
+        form.appendChild(aviso);
+        form.appendChild(el("div", "muted", "Elige el prefijo de tu país y escribe tu número. Si tu país no está, elige «Otro» y escríbelo con + delante."));
+        form.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          enviar.disabled = true;
+          fetch("/api/evento/listado", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ c: codigo, participante_id: p.id, telefono: conPrefijo(prefijo.value, tel.value) })
+          })
+            .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+            .then(function (r) {
+              enviar.disabled = false;
+              aviso.classList.remove("hidden");
+              if (!r.ok) { aviso.className = "aviso err"; aviso.textContent = r.d.error || "No se ha podido guardar."; return; }
+              aviso.className = "aviso ok";
+              aviso.textContent = "¡Guardado! La organización te mandará tu enlace por WhatsApp.";
+              abierto = null;
+              setTimeout(cargar, 1800);
+            }, function () {
+              enviar.disabled = false;
+              aviso.className = "aviso err";
+              aviso.textContent = "Sin conexión. Vuelve a intentarlo.";
+            });
+        });
+        setTimeout(function () { tel.focus(); }, 0);
+        return form;
+      }
+
+      cargar();
+    })();
+  </script>
+</body>
+</html>

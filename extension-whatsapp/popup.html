@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Publicador del Oráculo</title>
+  <style>
+    :root { --gold: #d9b66f; --gold-bright: #f0d38c; --parchment: #e8dcc4; --ink: #2a1b0b; --wine: #692021; --wine-bright: #9b3532; --line: rgba(217,182,111,.42); }
+    * { box-sizing: border-box; }
+    body { margin: 0; width: 360px; background: #131313; color: #eee5d3; font: 14px/1.45 Georgia, "Times New Roman", serif; }
+    header { padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+    header .sello { width: 30px; height: 30px; border: 2px solid var(--line); border-radius: 50%; display: grid; place-items: center; color: var(--gold-bright); font-weight: 700; font-size: 12px; }
+    header h1 { margin: 0; font-size: 15px; color: var(--gold-bright); }
+    main { padding: 12px 14px 14px; }
+    label { display: block; color: var(--gold); font-size: 12px; margin: 10px 0 3px; }
+    input, select { width: 100%; font: inherit; padding: 6px 8px; border-radius: 5px; border: 1px solid var(--line); background: var(--parchment); color: var(--ink); }
+    .fila { display: flex; gap: 8px; align-items: center; }
+    .fila > * { flex: 1; }
+    button { font: inherit; cursor: pointer; border-radius: 5px; border: 1px solid var(--line); background: linear-gradient(#3a2415, #241209); color: var(--parchment); padding: 7px 10px; }
+    button.primario { background: linear-gradient(var(--wine-bright), var(--wine)); border-color: var(--wine-bright); }
+    .interruptor { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; }
+    .interruptor input { width: auto; transform: scale(1.3); }
+    .estado { margin-top: 12px; padding: 8px 10px; border-radius: 6px; background: rgba(27,16,13,.8); border: 1px solid var(--line); font-size: 13px; }
+    .estado.ok { border-color: #4e9a63; } .estado.aviso { border-color: #c9a23c; } .estado.mal { border-color: #b5514c; }
+    .nota { color: #b8a179; font-size: 12px; margin: 6px 0 0; }
+    pre { white-space: pre-wrap; word-break: break-word; font-size: 11px; background: #0b0b0c; padding: 8px; border-radius: 5px; max-height: 180px; overflow: auto; margin: 8px 0 0; }
+    .oculto { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="sello">ON</span>
+    <h1>Publicador del Oráculo</h1>
+  </header>
+  <main>
+    <div class="interruptor">
+      <span>Publicar en el grupo</span>
+      <input type="checkbox" id="activa" aria-label="Publicar en el grupo">
+    </div>
+
+    <div id="estado" class="estado">Cargando…</div>
+
+    <label for="servidor">Web del club</label>
+    <input id="servidor" placeholder="https://oraculo-del-norte.pages.dev" autocomplete="off">
+
+    <label for="codigo">Código de vinculación</label>
+    <input id="codigo" type="password" placeholder="Pégalo desde la mesa de control" autocomplete="off">
+
+    <label for="grupo">Nombre EXACTO del grupo de WhatsApp</label>
+    <input id="grupo" placeholder="Tal cual aparece arriba del chat" autocomplete="off">
+    <p class="nota">Solo publicará con ese chat abierto en WhatsApp Web. Si el nombre no coincide al carácter, no envía nada.</p>
+
+    <div class="fila">
+      <div>
+        <label for="modo">Modo</label>
+        <select id="modo">
+          <option value="automatico">Automático</option>
+          <option value="manual">Lo preparo y yo pulso Enviar</option>
+        </select>
+      </div>
+      <div>
+        <label for="pausa">Pausa mínima (s)</label>
+        <input id="pausa" type="number" min="8" max="600" value="20">
+      </div>
+    </div>
+
+    <div class="fila" style="margin-top:12px">
+      <button class="primario" id="guardar">Guardar</button>
+      <button id="probar" title="Comprueba todo sin enviar ningún mensaje">Probar (no envía)</button>
+    </div>
+    <button id="ahora" style="width:100%; margin-top:8px">Revisar la cola ahora</button>
+
+    <pre id="informe" class="oculto"></pre>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
